@@ -1,0 +1,92 @@
+diff --git a/node_modules/whisper.rn/android/src/main/java/com/rnwhisper/RNWhisper.java b/node_modules/whisper.rn/android/src/main/java/com/rnwhisper/RNWhisper.java
+index 10e4aa2..a706407 100644
+--- a/node_modules/whisper.rn/android/src/main/java/com/rnwhisper/RNWhisper.java
++++ b/node_modules/whisper.rn/android/src/main/java/com/rnwhisper/RNWhisper.java
+@@ -37,7 +37,7 @@ public class RNWhisper {
+     }
+ 
+     String cpuFeatures = getCpuFeatures();
+-    boolean hasFp16 = cpuFeatures.contains("fp16") || cpuFeatures.contains("fphp");
++    boolean hasFp16 = false; // Thalia patch: fp16 lib gave empty/garbage output from the medium model on a Xiaomi test phone
+ 
+     try {
+       if (isArm64V8a()) {
+diff --git a/node_modules/whisper.rn/cpp/jsi/RNWhisperJSI.cpp b/node_modules/whisper.rn/cpp/jsi/RNWhisperJSI.cpp
+index ac3403e..147caca 100644
+--- a/node_modules/whisper.rn/cpp/jsi/RNWhisperJSI.cpp
++++ b/node_modules/whisper.rn/cpp/jsi/RNWhisperJSI.cpp
+@@ -1402,6 +1402,38 @@ TranscribeResultData buildParakeetTranscribeResult(
+     return result;
+ }
+ 
++// Thalia patch: whisper can emit a token that splits a multi-byte character
++// (common with Kannada). Hermes turns a string with invalid UTF-8 into "",
++// losing the whole transcript, so drop invalid byte sequences first.
++static std::string validUtf8(const std::string &in) {
++    std::string out;
++    out.reserve(in.size());
++    const auto *s = reinterpret_cast<const unsigned char *>(in.data());
++    size_t n = in.size(), i = 0;
++    while (i < n) {
++        unsigned char c = s[i];
++        size_t len = c < 0x80 ? 1 : (c >> 5) == 0x6 ? 2 : (c >> 4) == 0xE ? 3 : (c >> 3) == 0x1E ? 4 : 0;
++        bool ok = len > 0 && i + len <= n;
++        for (size_t k = 1; ok && k < len; ++k) ok = (s[i + k] & 0xC0) == 0x80;
++        if (ok && len == 2) ok = c >= 0xC2;
++        if (ok && len == 3) {
++            unsigned cp = ((c & 0x0F) << 12) | ((s[i + 1] & 0x3F) << 6) | (s[i + 2] & 0x3F);
++            ok = cp >= 0x800 && (cp < 0xD800 || cp > 0xDFFF);
++        }
++        if (ok && len == 4) {
++            unsigned cp = ((c & 0x07) << 18) | ((s[i + 1] & 0x3F) << 12) | ((s[i + 2] & 0x3F) << 6) | (s[i + 3] & 0x3F);
++            ok = cp >= 0x10000 && cp <= 0x10FFFF;
++        }
++        if (ok) {
++            out.append(in, i, len);
++            i += len;
++        } else {
++            ++i;
++        }
++    }
++    return out;
++}
++
+ jsi::Array createSegmentsArray(
+     jsi::Runtime &runtime,
+     const std::vector<SegmentData> &segments) {
+@@ -1412,7 +1444,7 @@ jsi::Array createSegmentsArray(
+         item.setProperty(
+             runtime,
+             "text",
+-            jsi::String::createFromUtf8(runtime, segment.text));
++            jsi::String::createFromUtf8(runtime, validUtf8(segment.text)));
+         item.setProperty(runtime, "t0", jsi::Value(segment.t0));
+         item.setProperty(runtime, "t1", jsi::Value(segment.t1));
+         array.setValueAtIndex(runtime, index, item);
+@@ -1431,7 +1463,7 @@ jsi::Value createTranscribeResultValue(
+     result.setProperty(
+         runtime,
+         "result",
+-        jsi::String::createFromUtf8(runtime, data.result));
++        jsi::String::createFromUtf8(runtime, validUtf8(data.result)));
+     result.setProperty(runtime, "segments", createSegmentsArray(runtime, data.segments));
+     result.setProperty(runtime, "isAborted", jsi::Value(data.isAborted));
+     return result;
+@@ -1446,7 +1478,7 @@ jsi::Value createNewSegmentsValue(
+     result.setProperty(
+         runtime,
+         "result",
+-        jsi::String::createFromUtf8(runtime, data.result));
++        jsi::String::createFromUtf8(runtime, validUtf8(data.result)));
+     result.setProperty(runtime, "segments", createSegmentsArray(runtime, data.segments));
+     return result;
+ }
+@@ -2179,7 +2211,7 @@ void installJSIBindings(
+ 
+                     std::string result = rnwhisper::bench(holder->context, maxThreads);
+                     return [result](jsi::Runtime &rt) {
+-                        return jsi::String::createFromUtf8(rt, result);
++                        return jsi::String::createFromUtf8(rt, validUtf8(result));
+                     };
+                 }, contextId);
+             } catch (...) {

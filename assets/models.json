@@ -18,33 +18,33 @@
   {
     "id": "indic",
     "name": "Thalia Indic",
-    "base": "IndicWhisper-Kannada (medium) · fine-tuned",
-    "file": "thalia-indic-q8_0.bin",
+    "base": "IndicWhisper-Kannada (medium) · fine-tuned · 5-bit",
+    "file": "thalia-indic-q5_0.bin",
     "url": "<FILL>",
-    "sha256": "496668b9a5f7f3c9369a8cd13b004db7785c5b5d2b7a3ab4fcd9f3609b65c45e",
-    "sizeBytes": 823369796,
-    "minRamGB": 4,
+    "sha256": "81d9452aef600f7df58611d4e7bc5cb2846c3f417314c7c29c4feed196ac715c",
+    "sizeBytes": 539212484,
+    "minRamGB": 3,
     "default": false,
     "eval": {
-      "wer": 30.5,
-      "cer": 14.4,
-      "jta": 82.7
+      "wer": null,
+      "cer": null,
+      "jta": null
     }
   },
   {
-    "id": "small60",
-    "name": "Thalia Small 60",
-    "base": "Whisper small · fine-tuned on 60 min",
-    "file": "thalia-small60-q8_0.bin",
+    "id": "seqkd",
+    "name": "Thalia Small KD",
+    "base": "Whisper small · distilled from Indic",
+    "file": "thalia-seqkd-q8_0.bin",
     "url": "<FILL>",
-    "sha256": "a1fc3b4f79aa586d5085682637a8c799b76ee0112f1028db2c022c21d6cbdeb9",
+    "sha256": "fb2ac48007a3a6d7281c3fdc22d2a2d69cf025018f8ef32d1afb104ce6141ac2",
     "sizeBytes": 264464624,
     "minRamGB": 3,
     "default": false,
     "eval": {
-      "wer": 58.2,
-      "cer": 27.9,
-      "jta": 62.7
+      "wer": null,
+      "cer": null,
+      "jta": null
     }
   }
 ]

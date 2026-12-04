@@ -19,7 +19,8 @@ College project (RVCE, CSE). Read these before writing code:
 ## Stack (decided — don't swap without asking)
 - Expo (latest SDK) + React Native + **TypeScript (strict)** + **Expo Router**
 - **Development build**, NOT Expo Go (`expo-dev-client`). `whisper.rn` has native code.
-- ASR: `whisper.rn` (whisper.cpp). Models are GGML `.bin`, `q8_0`.
+- ASR: `whisper.rn` (whisper.cpp). Models are GGML `.bin`: Small and Small KD at `q8_0`;
+  Indic (medium) at `q5_0`, because the `q8_0` build returns empty/garbage on the test phone.
 - Storage: `expo-sqlite` (metadata), `expo-file-system` (WAV audio + model files)
 - Playback: `expo-audio`. Recording: 16 kHz mono 16-bit PCM → WAV (see ARCHITECTURE §Audio)
 - State: `zustand`. Icons: `lucide-react-native`. Fonts: Inter, Space Grotesk, Noto Sans Kannada

@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
 import { settingsStorage } from '../db/settings'
-import { defaultModel } from '../models/manifest'
+import { defaultModel, modelById } from '../models/manifest'
 import type { VehicleType } from '../nlp'
 
 type Settings = {
@@ -24,6 +24,14 @@ export const useSettings = create<Settings>()(
       saveCorrections: true,
       set: (patch) => set(patch),
     }),
-    { name: 'thalia-settings', storage: createJSONStorage(() => settingsStorage) },
+    {
+      name: 'thalia-settings',
+      storage: createJSONStorage(() => settingsStorage),
+      // A model dropped from models.json (e.g. small60) would leave the app with no model; use the default.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<Settings>
+        return { ...current, ...p, activeModelId: modelById(p.activeModelId) ? p.activeModelId! : defaultModel.id }
+      },
+    },
   ),
 )
