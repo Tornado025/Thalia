@@ -1,13 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { Plus, Share2, Square, SquareCheck, Trash2 } from 'lucide-react-native'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { getRecording, updateRecording, type Recording } from '@/db/recordings'
+import { shareJobCardPdf } from '@/export/jobcardPdf'
 import { jobCardText } from '@/export/jobcardText'
 import type { JobCard } from '@/nlp'
-import { Button, Card, Header, IconButton, StatusPill, Txt } from '@/ui/components'
+import { Button, Card, DictateButton, Header, IconButton, StatusPill, Txt } from '@/ui/components'
 import { VEHICLE_LABEL } from '@/ui/format'
 import { color, font, radius, size, space, touch } from '@/ui/theme'
 
@@ -44,6 +45,31 @@ export default function JobCardScreen() {
   const setPart = (i: number, patch: Partial<JobCard['parts'][number]>) =>
     edit({ ...c, parts: c.parts.map((p, j) => (j === i ? { ...p, ...patch } : p)) })
 
+  function dictatedComplaint(text: string) {
+    if (!c.complaint.trim()) return edit({ ...c, complaint: text })
+    Alert.alert('Use the new complaint?', text, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Add to end', onPress: () => edit({ ...c, complaint: `${c.complaint.trim()} ${text}` }) },
+      { text: 'Replace', onPress: () => edit({ ...c, complaint: text }) },
+    ])
+  }
+
+  async function sharePdf() {
+    try {
+      await shareJobCardPdf(c, new Date(rec!.createdAt), c.vehicle.regNo || c.vehicle.name || rec!.title || 'job')
+    } catch (e) {
+      Alert.alert('Could not make the PDF', e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  function share() {
+    Alert.alert('Share job card', undefined, [
+      { text: 'Text', onPress: () => Share.share({ message: jobCardText(c) }) },
+      { text: 'PDF', onPress: sharePdf },
+      { text: 'Cancel', style: 'cancel' },
+    ])
+  }
+
   async function save() {
     await updateRecording(id, { jobCard: c, vehicleName: c.vehicle.name || null, status: 'saved' })
     router.dismissTo('/history')
@@ -60,7 +86,7 @@ export default function JobCardScreen() {
           <DarkField label="Service" value={c.vehicle.service} placeholder="Service" onChangeText={setVehicle('service')} />
         </Card>
 
-        <Section title="Complaint · ದೂರು">
+        <Section title="Complaint · ದೂರು" right={<DictateButton label="complaint" onText={dictatedComplaint} />}>
           <Input multiline value={c.complaint} onChangeText={(v) => edit({ ...c, complaint: v })} placeholder="What the customer reported" />
         </Section>
         <Section title="Diagnosis">
@@ -101,17 +127,20 @@ export default function JobCardScreen() {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button big label="Share" kind="secondary" icon={Share2} onPress={() => Share.share({ message: jobCardText(c) })} style={{ flex: 1 }} />
+        <Button big label="Share" kind="secondary" icon={Share2} onPress={share} style={{ flex: 1 }} />
         <Button big label="Save to history" onPress={save} style={{ flex: 1.4 }} />
       </View>
     </SafeAreaView>
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
     <View style={{ gap: 8 }}>
-      <Txt variant="overline">{title}</Txt>
+      <View style={styles.sectionHead}>
+        <Txt variant="overline" style={{ flex: 1 }}>{title}</Txt>
+        {right}
+      </View>
       {children}
     </View>
   )
@@ -137,6 +166,7 @@ const styles = StyleSheet.create({
   darkField: { flexDirection: 'row', alignItems: 'center', minHeight: touch.min },
   darkInput: { flex: 1, color: color.dText, fontFamily: font.semibold, fontSize: size.body, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   checkBtn: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
   input: {
     minHeight: touch.min, borderWidth: 1, borderColor: color.border, borderRadius: radius.input, backgroundColor: color.surface,

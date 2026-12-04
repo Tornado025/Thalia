@@ -118,6 +118,13 @@ export async function listRecordings(query = '', limit = 200): Promise<Recording
   return rows.map(fromRow)
 }
 
+/** Recordings the user corrected (the training queue), oldest first. */
+export async function listCorrectedRecordings(): Promise<Recording[]> {
+  const db = await getDb()
+  const rows = await db.getAllAsync<Row>('SELECT * FROM recordings WHERE user_corrected = 1 ORDER BY created_at')
+  return rows.map(fromRow)
+}
+
 /** Deletes the row (corrections cascade) and its WAV file. */
 export async function deleteRecording(r: Recording): Promise<void> {
   const db = await getDb()
