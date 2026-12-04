@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from 'expo-router'
 import { ChevronRight, Cpu, Download, Mic, Wrench } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { engineKind } from '@/asr'
+import { hasRoomToRecord } from '@/audio/paths'
 import { listRecordings, type Recording } from '@/db/recordings'
 import { modelById } from '@/models/manifest'
 import { useModels } from '@/models/store'
@@ -25,6 +26,14 @@ export default function HomeScreen() {
   const { installed, refresh } = useModels()
   const ready = engineKind === 'mock' || (model ? installed[model.id] : false)
   const [recent, setRecent] = useState<Recording[]>([])
+
+  function startRecording() {
+    if (!hasRoomToRecord()) {
+      Alert.alert('Phone storage is full', 'Free up some space (about 20 MB) to record. Old recordings can be deleted from History.')
+      return
+    }
+    router.push('/recording')
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -54,7 +63,7 @@ export default function HomeScreen() {
           <View style={{ gap: 2, flex: 1 }}>
             <Txt variant="overline">Active model</Txt>
             <Txt variant="semibold">
-              {model?.name ?? 'None'} · 8-bit{engineKind === 'mock' ? ' · mock engine' : ''}
+              {model?.name ?? 'None'}{engineKind === 'mock' ? ' · mock engine' : ''}
             </Txt>
           </View>
           <View style={styles.change}>
@@ -82,7 +91,7 @@ export default function HomeScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Start recording"
-            onPress={() => router.push('/recording')}
+            onPress={startRecording}
             style={({ pressed }) => [styles.ring2, pressed && { transform: [{ scale: 0.97 }] }]}>
             <View style={styles.ring1}>
               <View style={styles.mic}><Mic size={56} color={color.ink} strokeWidth={2} /></View>
