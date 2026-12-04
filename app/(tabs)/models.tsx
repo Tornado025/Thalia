@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { engineKind } from '@/asr'
 import { countCorrectedClips } from '@/db/corrections'
+import { exportTrainingQueue } from '@/export/trainingExport'
 import { formatPct, formatSize, hasDownloadUrl, models, type ModelInfo } from '@/models/manifest'
 import { useModels } from '@/models/store'
 import { useSettings } from '@/state/useSettings'
@@ -75,6 +76,19 @@ export default function ModelsScreen() {
   const { activeModelId, boostWorkshopWords, set } = useSettings()
   const { installed, refresh } = useModels()
   const [queued, setQueued] = useState(0)
+  const [exporting, setExporting] = useState(false)
+
+  async function exportQueue() {
+    setExporting(true)
+    try {
+      const n = await exportTrainingQueue()
+      if (!n) Alert.alert('Nothing to export', 'The corrected clips have no audio on this phone.')
+    } catch (e) {
+      Alert.alert('Export failed', e instanceof Error ? e.message : String(e))
+    } finally {
+      setExporting(false)
+    }
+  }
 
   useFocusEffect(useCallback(() => {
     countCorrectedClips().then(setQueued)
@@ -92,7 +106,7 @@ export default function ModelsScreen() {
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <ScrollView contentContainerStyle={styles.page}>
-        <TitleBlock title="Models" subtitle="All run offline, 8-bit, on this phone" />
+        <TitleBlock title="Models" subtitle="All run offline, on this phone" />
 
         {models.map((m) => {
           const on = m.id === activeModelId
@@ -130,8 +144,7 @@ export default function ModelsScreen() {
             <Txt variant="semibold">Training queue</Txt>
             <Txt variant="caption">{queued} corrected clip{queued === 1 ? '' : 's'} ready for the next fine-tune</Txt>
           </View>
-          {/* Export (manifest.jsonl + WAV zip) lands in M4. */}
-          <Button label="Export" kind="dark" disabled />
+          <Button label={exporting ? 'Exporting…' : 'Export'} kind="dark" disabled={!queued || exporting} onPress={exportQueue} />
         </Card>
 
         <Card style={styles.queue}>
@@ -148,9 +161,12 @@ export default function ModelsScreen() {
           />
         </Card>
 
-        <Txt variant="caption" style={{ textAlign: 'center' }}>
-          Thalia v{Constants.expoConfig?.version ?? '1.0.0'} · engine: {engineKind}
-        </Txt>
+        {/* Long-press opens the hidden Benchmark dev screen. */}
+        <Pressable onLongPress={() => router.push('/benchmark')} delayLongPress={600} style={{ minHeight: touch.min, justifyContent: 'center' }}>
+          <Txt variant="caption" style={{ textAlign: 'center' }}>
+            Thalia v{Constants.expoConfig?.version ?? '1.0.0'} · engine: {engineKind}
+          </Txt>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   )

@@ -41,6 +41,7 @@ export default function RootLayout() {
         <Stack.Screen name="transcript/[id]" />
         <Stack.Screen name="job/[id]" />
         <Stack.Screen name="compare" />
+        <Stack.Screen name="benchmark" />
       </Stack>
     </GestureHandlerRootView>
   )
