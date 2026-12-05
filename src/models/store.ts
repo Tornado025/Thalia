@@ -7,6 +7,12 @@ import { hasDownloadUrl, models, type ModelInfo } from './manifest'
 
 const FREE_SPACE_MARGIN = 1.1
 
+/** Read-only token for the private Hugging Face model repo (EXPO_PUBLIC_HF_TOKEN in .env.local).
+ * It ships inside the app, so it must be a fine-grained token with read access to that repo only. */
+const HF_TOKEN = process.env.EXPO_PUBLIC_HF_TOKEN
+const authHeaders = (url: string): Record<string, string> =>
+  HF_TOKEN && url.startsWith('https://huggingface.co/') ? { Authorization: `Bearer ${HF_TOKEN}` } : {}
+
 export const modelFile = (m: ModelInfo) => new File(Paths.document, 'models', m.file)
 
 /** On disk with the expected size (covers both downloads and files copied over USB). */
@@ -52,6 +58,7 @@ export const useModels = create<ModelsState>()((set, get) => ({
     new Directory(Paths.document, 'models').create({ intermediates: true, idempotent: true })
     const dest = modelFile(m)
     const task = File.createDownloadTask(m.url, dest, {
+      headers: authHeaders(m.url),
       onProgress: ({ bytesWritten, totalBytes }) => setProg(totalBytes ? bytesWritten / totalBytes : 0),
     })
     tasks.set(m.id, task)

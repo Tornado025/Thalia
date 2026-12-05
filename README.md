@@ -62,12 +62,14 @@ Three GGML models (converted from the trained HF checkpoints with `docs/MODEL_PI
 | id | File | Size | Notes |
 |---|---|---|---|
 | `small` | `thalia-small-q8_0.bin` | 264 MB | Whisper-small, 235 min — default |
-| `indic` | `thalia-indic-q5_0.bin` | 539 MB | IndicWhisper-Kannada medium, **5-bit**. Most accurate on a Mac; returns empty/garbage intermittently on the Redmi test phone — treat as experimental on Android |
-| `seqkd` | `thalia-seqkd-q8_0.bin` | 264 MB | Whisper-small from `thalia-small-seqkd` (sequence-level distillation from Indic, presumably); closest small model to Indic on our phone clips |
+| `indic` | `thalia-large-q8_0.bin` | 823 MB | Thalia Large (IndicWhisper-Kannada medium, fine-tuned), 8-bit. Most accurate. The earlier 5-bit build returned empty/garbage intermittently on the Redmi; the 8-bit build is untested there |
+| `seqkd` | `thalia-seqkd-q8_0.bin` | 264 MB | Whisper-small from `thalia-small-seqkd` (sequence-level distillation from Thalia Large: trained on human labels plus Large's transcripts); closest small model to Large on our phone clips |
 
 `small60` was dropped from the app (weakest); the 60/120/180/235-min small checkpoints remain useful for the
 report's learning curve. `thalia-large-int8` is CTranslate2 (faster-whisper) format and can't run in whisper.cpp.
-Until the models are hosted, copy one to a USB-connected phone with
+Models are hosted in the private Hugging Face repo `ranjithrd/thalia`; the app downloads them with the
+read-only token in `EXPO_PUBLIC_HF_TOKEN` (`.env.local`; for EAS builds, an EAS environment variable).
+To skip the download on a USB-connected Android phone:
 `scripts/push-model.sh models/ggml/thalia-small-q8_0.bin`.
 
 **Native patch:** `patches/whisper.rn+0.7.4.patch` (applied on `npm install` via patch-package) strips
