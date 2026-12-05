@@ -19,8 +19,8 @@ College project (RVCE, CSE). Read these before writing code:
 ## Stack (decided — don't swap without asking)
 - Expo (latest SDK) + React Native + **TypeScript (strict)** + **Expo Router**
 - **Development build**, NOT Expo Go (`expo-dev-client`). `whisper.rn` has native code.
-- ASR: `whisper.rn` (whisper.cpp). Models are GGML `.bin`, all `q8_0`: Small, Small KD and
-  Large (id `indic`). Hosted in the private HF repo `ranjithrd/thalia`; downloads send
+- ASR: `whisper.rn` (whisper.cpp). Models are GGML `.bin`: Small, Small KD and Large (id
+  `indic`) at `q8_0`, plus Large unquantized (`large16`, f16) for comparison. Hosted in the private HF repo `ranjithrd/thalia`; downloads send
   `EXPO_PUBLIC_HF_TOKEN` (read-only, that repo only).
 - Storage: `expo-sqlite` (metadata), `expo-file-system` (WAV audio + model files)
 - Playback: `expo-audio`. Recording: 16 kHz mono 16-bit PCM → WAV (see ARCHITECTURE §Audio)
