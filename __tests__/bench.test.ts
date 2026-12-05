@@ -1,5 +1,5 @@
 import { benchmarksCsv, realTimeFactor, type BenchmarkRow } from '../src/bench/csv'
-import { wordDiff } from '../src/bench/diff'
+import { charErrorRate, termRecall, wordDiff } from '../src/bench/diff'
 
 // Pilot sentence (ARCHITECTURE §6): corrected text vs raw model output.
 const REF = 'ಇಲ್ಲಿ drain bolt ತೆಗೆದು ಬರಲಿಲ್ಲ coolant. ಇದು coolant ಎಳ್ಕೊಳೋಕೆ air out ಆಗ್ಬೇಕು.'
@@ -56,5 +56,24 @@ describe('benchmarks CSV', () => {
 
   it('writes just the header when empty', () => {
     expect(benchmarksCsv([]).split('\r\n')).toHaveLength(2)
+  })
+})
+
+describe('charErrorRate', () => {
+  it('is 0 for identical text, ignoring punctuation and case', () => {
+    expect(charErrorRate('Drain bolt, coolant.', 'drain bolt coolant')).toBe(0)
+  })
+  it('counts code-point edits over the reference length', () => {
+    expect(charErrorRate('abcd', 'abxd')).toBe(0.25)
+    expect(charErrorRate('ಕನ್ನಡ', 'ಕನಡ')).toBeCloseTo(2 / 5)
+    expect(charErrorRate('', '')).toBe(0)
+    expect(charErrorRate('', 'x')).toBe(1)
+  })
+})
+
+describe('termRecall', () => {
+  it('counts repeats and never over-credits', () => {
+    expect(termRecall(['coolant', 'coolant', 'drain bolt'], ['coolant', 'drain bolt', 'drain bolt'])).toEqual({ found: 2, total: 3 })
+    expect(termRecall([], ['coolant'])).toEqual({ found: 0, total: 0 })
   })
 })

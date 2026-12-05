@@ -42,8 +42,9 @@ export default function CompareScreen() {
   // The mock engine needs no files, so every model counts as available there.
   const isReady = (id: string) => engineKind === 'mock' || !!installed[id]
   const ready = models.filter((m) => isReady(m.id))
-  // The user's corrected transcript is the reference; without corrections there is nothing to score against.
-  const reference = clip?.userCorrected ? clip.text ?? null : null
+  // Demo clips carry a human reference; otherwise the user's corrected transcript is the reference,
+  // and without corrections there is nothing to score against.
+  const reference = clip?.reference ?? (clip?.userCorrected ? clip.text ?? null : null)
 
   async function runAll() {
     if (!clip || running) return
@@ -76,7 +77,7 @@ export default function CompareScreen() {
         {!clip ? (
           <Card style={{ gap: 10 }}>
             <Txt variant="semibold">No transcribed clips yet</Txt>
-            <Txt variant="caption">Record a job first, then compare the models on it.</Txt>
+            <Txt variant="caption">Record a clip or try a demo clip first, then compare the models on it.</Txt>
             <Button label="Record" onPress={() => router.replace('/recording')} />
           </Card>
         ) : (

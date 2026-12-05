@@ -137,7 +137,7 @@ export default function ModelsScreen() {
 
         <Txt variant="caption">WER / CER / jargon accuracy: research eval of the full-precision models (test split, beam 5).</Txt>
 
-        <Button label="Compare all 3 on one clip" kind="secondary" iconRight={ArrowRight} onPress={() => router.push('/compare')} />
+        <Button label="Compare all models on one clip" kind="secondary" iconRight={ArrowRight} onPress={() => router.push('/compare')} />
 
         <Card style={styles.queue}>
           <View style={{ flex: 1, gap: 2 }}>

@@ -15,4 +15,3 @@ export function dayLabel(t: number, now = Date.now()): string {
   return new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' })
 }
 
-export const VEHICLE_LABEL = { bike: 'Bike', scooter: 'Scooter', car: 'Car' } as const

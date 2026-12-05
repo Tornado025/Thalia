@@ -30,11 +30,6 @@ export function ChipRow({ labels, tone }: { labels: string[]; tone?: Tone }) {
   )
 }
 
-/** Draft / Saved status pill. */
-export function StatusPill({ status }: { status: 'draft' | 'saved' }) {
-  return <Chip pill label={status === 'saved' ? 'Saved' : 'Draft'} tone={status === 'saved' ? 'success' : 'neutral'} />
-}
-
 const styles = StyleSheet.create({
   chip: { paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

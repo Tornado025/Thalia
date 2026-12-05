@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system'
 
 import type { NoiseLevel } from '../audio/noise'
-import type { JobCard, NWord, TermSpan, VehicleType } from '../nlp'
+import type { NWord, TermSpan } from '../nlp'
 import { getDb } from './client'
 
 export type RecordingStatus = 'draft' | 'saved'
@@ -9,8 +9,6 @@ export type RecordingStatus = 'draft' | 'saved'
 export type Recording = {
   id: string
   createdAt: number
-  vehicleType: VehicleType
-  vehicleName: string | null
   title: string | null
   wavPath: string
   durationMs: number
@@ -21,18 +19,22 @@ export type Recording = {
   text: string | null
   words: NWord[]
   terms: TermSpan[]
-  jobCard: JobCard | null
   status: RecordingStatus
   transcribeMs: number | null
+  /** Model load time for the last transcription (cold load; ~0 when it was already loaded). */
+  loadMs: number | null
   userCorrected: boolean
+  /** Demo clips only: the human reference transcript and the demo clip id. */
+  reference: string | null
+  demoId: string | null
 }
 
 type Row = {
-  id: string; created_at: number; vehicle_type: string; vehicle_name: string | null; title: string | null
+  id: string; created_at: number; title: string | null
   wav_path: string; duration_ms: number; noise_level: string | null; waveform_json: string | null
   model_id: string | null; raw_text: string | null; text: string | null; words_json: string | null
-  terms_json: string | null; job_card_json: string | null; status: string; transcribe_ms: number | null
-  user_corrected: number
+  terms_json: string | null; status: string; transcribe_ms: number | null; load_ms: number | null
+  user_corrected: number; reference: string | null; demo_id: string | null
 }
 
 const parse = <T,>(s: string | null, fallback: T): T => (s ? (JSON.parse(s) as T) : fallback)
@@ -41,8 +43,6 @@ function fromRow(r: Row): Recording {
   return {
     id: r.id,
     createdAt: r.created_at,
-    vehicleType: r.vehicle_type as VehicleType,
-    vehicleName: r.vehicle_name,
     title: r.title,
     wavPath: r.wav_path,
     durationMs: r.duration_ms,
@@ -53,20 +53,23 @@ function fromRow(r: Row): Recording {
     text: r.text,
     words: parse(r.words_json, []),
     terms: parse(r.terms_json, []),
-    jobCard: parse(r.job_card_json, null),
     status: r.status as RecordingStatus,
     transcribeMs: r.transcribe_ms,
+    loadMs: r.load_ms,
     userCorrected: !!r.user_corrected,
+    reference: r.reference,
+    demoId: r.demo_id,
   }
 }
 
 const COLUMNS: Record<keyof Recording, string> = {
-  id: 'id', createdAt: 'created_at', vehicleType: 'vehicle_type', vehicleName: 'vehicle_name', title: 'title',
+  id: 'id', createdAt: 'created_at', title: 'title',
   wavPath: 'wav_path', durationMs: 'duration_ms', noiseLevel: 'noise_level', waveform: 'waveform_json',
   modelId: 'model_id', rawText: 'raw_text', text: 'text', words: 'words_json', terms: 'terms_json',
-  jobCard: 'job_card_json', status: 'status', transcribeMs: 'transcribe_ms', userCorrected: 'user_corrected',
+  status: 'status', transcribeMs: 'transcribe_ms', loadMs: 'load_ms', userCorrected: 'user_corrected',
+  reference: 'reference', demoId: 'demo_id',
 }
-const JSON_FIELDS = new Set<keyof Recording>(['waveform', 'words', 'terms', 'jobCard'])
+const JSON_FIELDS = new Set<keyof Recording>(['waveform', 'words', 'terms'])
 
 function toDb(key: keyof Recording, value: unknown): string | number | null {
   if (value === undefined || value === null) return null
@@ -75,14 +78,15 @@ function toDb(key: keyof Recording, value: unknown): string | number | null {
   return value as string | number
 }
 
-export type NewRecording = Pick<Recording, 'id' | 'vehicleType' | 'wavPath' | 'durationMs'> & Partial<Recording>
+export type NewRecording = Pick<Recording, 'id' | 'wavPath' | 'durationMs'> & Partial<Recording>
 
 export async function insertRecording(r: NewRecording): Promise<void> {
   const full: Partial<Recording> = { createdAt: Date.now(), status: 'draft', userCorrected: false, ...r }
   const keys = Object.keys(full) as (keyof Recording)[]
   const db = await getDb()
   await db.runAsync(
-    `INSERT INTO recordings (${keys.map((k) => COLUMNS[k]).join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`,
+    // vehicle_type is a leftover NOT NULL column from the removed job card feature; always ''.
+    `INSERT INTO recordings (vehicle_type, ${keys.map((k) => COLUMNS[k]).join(', ')}) VALUES ('', ${keys.map(() => '?').join(', ')})`,
     keys.map((k) => toDb(k, full[k])),
   )
 }
@@ -103,19 +107,26 @@ export async function getRecording(id: string): Promise<Recording | null> {
   return row ? fromRow(row) : null
 }
 
-/** Newest first; `query` matches transcript text, vehicle, title and terms. */
+/** Newest first; `query` matches transcript text, title and terms. */
 export async function listRecordings(query = '', limit = 200): Promise<Recording[]> {
   const db = await getDb()
   const q = query.trim()
   const rows = q
     ? await db.getAllAsync<Row>(
         `SELECT * FROM recordings
-         WHERE text LIKE $q OR vehicle_name LIKE $q OR vehicle_type LIKE $q OR title LIKE $q OR terms_json LIKE $q
+         WHERE text LIKE $q OR title LIKE $q OR terms_json LIKE $q
          ORDER BY created_at DESC LIMIT $limit`,
         { $q: `%${q}%`, $limit: limit },
       )
     : await db.getAllAsync<Row>('SELECT * FROM recordings ORDER BY created_at DESC LIMIT ?', limit)
   return rows.map(fromRow)
+}
+
+/** The recording made from a demo clip, if it was added. */
+export async function getDemoRecording(demoId: string): Promise<Recording | null> {
+  const db = await getDb()
+  const row = await db.getFirstAsync<Row>('SELECT * FROM recordings WHERE demo_id = ? ORDER BY created_at DESC', demoId)
+  return row ? fromRow(row) : null
 }
 
 /** Recordings the user corrected (the training queue), oldest first. */

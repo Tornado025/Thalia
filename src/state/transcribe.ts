@@ -2,7 +2,7 @@ import { engineKind, getEngine } from '../asr'
 import { getRecording, updateRecording } from '../db/recordings'
 import { modelById } from '../models/manifest'
 import { isInstalled, modelFile } from '../models/store'
-import { buildJobCard, buildPrompt, findTerms, lexicon, normalizeWords } from '../nlp'
+import { buildPrompt, findTerms, lexicon, normalizeWords } from '../nlp'
 import { useSettings } from './useSettings'
 
 const titleFor = (terms: { term: string; category: string }[]) => {
@@ -11,8 +11,8 @@ const titleFor = (terms: { term: string; category: string }[]) => {
 }
 
 /**
- * Transcribe a loose clip (e.g. re-dictating one job card field) with the active model and
- * return the normalized text. Nothing is saved to History.
+ * Transcribe a loose clip (e.g. voice search in History) with the active model and return the
+ * normalized text. Nothing is saved to History.
  */
 export async function transcribeClip(wavPath: string, onProgress?: (pct: number) => void): Promise<string> {
   const { activeModelId, boostWorkshopWords } = useSettings.getState()
@@ -32,8 +32,8 @@ export async function transcribeClip(wavPath: string, onProgress?: (pct: number)
 }
 
 /**
- * Transcribe a stored recording with the active model, normalize with the
- * lexicon, auto-build the job card and save everything on the row.
+ * Transcribe a stored recording with the active model (or modelId), normalize with the lexicon
+ * and save the text plus inference stats (model, load and transcribe time) on the row.
  */
 export async function transcribeRecording(id: string, onProgress?: (pct: number) => void, modelId?: string): Promise<void> {
   const rec = await getRecording(id)
@@ -48,7 +48,9 @@ export async function transcribeRecording(id: string, onProgress?: (pct: number)
 
   const engine = getEngine()
   // Loads lazily and keeps it loaded; switching models releases the old one first.
+  const t0 = Date.now()
   await engine.load(engineKind === 'whisper' ? modelFile(model).uri : model.id)
+  const loadMs = Date.now() - t0
   const result = await engine.transcribe(rec.wavPath, {
     language: 'kn',
     prompt: boostWorkshopWords ? buildPrompt(lexicon) : undefined,
@@ -64,12 +66,8 @@ export async function transcribeRecording(id: string, onProgress?: (pct: number)
     words: norm.words,
     terms,
     title: rec.title ?? titleFor(terms),
-    // On a re-transcribe, keep the vehicle details the user typed into the old card.
-    jobCard: {
-      ...buildJobCard(norm.text, terms, { type: rec.vehicleType, name: rec.vehicleName ?? undefined }),
-      ...(rec.jobCard ? { vehicle: rec.jobCard.vehicle } : {}),
-    },
     transcribeMs: result.elapsedMs,
+    loadMs,
     // The text is raw model output again, so it must not go to the training export as a correction.
     userCorrected: false,
   })

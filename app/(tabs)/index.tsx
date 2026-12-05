@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router'
-import { ChevronRight, Cpu, Download, Mic, Wrench } from 'lucide-react-native'
+import { ChevronRight, Cpu, Download, Mic, PlayCircle, Wrench } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -7,21 +7,15 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { engineKind } from '@/asr'
 import { hasRoomToRecord } from '@/audio/paths'
 import { listRecordings, type Recording } from '@/db/recordings'
+import { demos } from '@/demos'
 import { modelById } from '@/models/manifest'
 import { useModels } from '@/models/store'
-import type { VehicleType } from '@/nlp'
 import { useSettings } from '@/state/useSettings'
-import { Button, Card, RecordingRow, Segmented, Txt } from '@/ui/components'
+import { Button, Card, RecordingRow, Txt } from '@/ui/components'
 import { color, radius, space } from '@/ui/theme'
 
-const VEHICLES: { value: VehicleType; label: string }[] = [
-  { value: 'bike', label: 'Bike' },
-  { value: 'scooter', label: 'Scooter' },
-  { value: 'car', label: 'Car' },
-]
-
 export default function HomeScreen() {
-  const { vehicle, activeModelId, set } = useSettings()
+  const { activeModelId } = useSettings()
   const model = modelById(activeModelId)
   const { installed, refresh } = useModels()
   const ready = engineKind === 'mock' || (model ? installed[model.id] : false)
@@ -72,11 +66,6 @@ export default function HomeScreen() {
           </View>
         </Card>
 
-        <View style={{ gap: 8 }}>
-          <Txt variant="overline">Vehicle on the bay</Txt>
-          <Segmented options={VEHICLES} value={vehicle} onChange={(v) => set({ vehicle: v })} />
-        </View>
-
         {!ready ? (
           <Card style={styles.noModel}>
             <Download size={32} color={color.ink} />
@@ -97,10 +86,21 @@ export default function HomeScreen() {
               <View style={styles.mic}><Mic size={56} color={color.ink} strokeWidth={2} /></View>
             </View>
           </Pressable>
-          <Txt variant="semibold" style={{ fontSize: 17, marginTop: 6 }}>Tap and describe the job</Txt>
-          <Txt variant="caption" style={{ fontSize: 13, textAlign: 'center' }}>ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡಿ — English part names are fine</Txt>
+          <Txt variant="semibold" style={{ fontSize: 17, marginTop: 6 }}>Tap to record</Txt>
+          <Txt variant="caption" style={{ fontSize: 13, textAlign: 'center' }}>
+            Speak Kannada, English or both. It’s transcribed on this phone.
+          </Txt>
         </View>
         )}
+
+        <Card onPress={() => router.push('/demos')} style={styles.modelCard}>
+          <PlayCircle size={24} color={color.ink} />
+          <View style={{ gap: 2, flex: 1 }}>
+            <Txt variant="semibold">Try a demo clip</Txt>
+            <Txt variant="caption">{demos.length} real workshop clips with human transcripts</Txt>
+          </View>
+          <ChevronRight size={16} color={color.ink} />
+        </Card>
 
         {recent.length > 0 && (
           <View style={{ gap: 10 }}>
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logo: { width: 40, height: 40, borderRadius: 12, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
   offline: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.ink },
-  modelCard: { flexDirection: 'row', alignItems: 'center' },
+  modelCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   change: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   micWrap: { alignItems: 'center', gap: 4, paddingVertical: 8 },
   noModel: { alignItems: 'center', gap: 10, paddingVertical: 24 },

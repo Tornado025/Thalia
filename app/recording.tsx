@@ -11,9 +11,8 @@ import { newId } from '@/db/client'
 import { deleteRecording, getRecording, insertRecording } from '@/db/recordings'
 import { transcribeRecording } from '@/state/transcribe'
 import { useRecorder } from '@/state/useRecorder'
-import { useSettings } from '@/state/useSettings'
 import { Button, Txt, Waveform } from '@/ui/components'
-import { formatDuration, VEHICLE_LABEL } from '@/ui/format'
+import { formatDuration } from '@/ui/format'
 import { color, radius, space, touch } from '@/ui/theme'
 
 const NOISE_COPY: Record<NoiseLevel, string> = { clean: 'Clean', moderate: 'Moderate', heavy: 'Heavy' }
@@ -22,7 +21,6 @@ const MAX_MS = 5 * 60_000
 const CONFIRM_DISCARD_MS = 5_000
 
 export default function RecordingScreen() {
-  const vehicle = useSettings((s) => s.vehicle)
   const rec = useRecorder()
   const [progress, setProgress] = useState<number | null>(null)
   const paused = rec.state === 'paused'
@@ -60,7 +58,6 @@ export default function RecordingScreen() {
       const wavPath = await saveRecordingWav(id, audio.samples)
       await insertRecording({
         id,
-        vehicleType: vehicle,
         wavPath,
         durationMs: audio.durationMs,
         noiseLevel: audio.noiseLevel,
@@ -104,7 +101,7 @@ export default function RecordingScreen() {
         </Txt>
         <Txt variant="body" style={{ color: color.dMuted, textAlign: 'center' }}>
           {rec.state === 'denied'
-            ? 'Allow microphone access in Settings to record jobs. Audio stays on this phone.'
+            ? 'Allow microphone access in Settings to record. Audio stays on this phone.'
             : rec.error}
         </Txt>
         {rec.state === 'denied' && <Button big label="Open Settings" onPress={() => Linking.openSettings()} style={{ alignSelf: 'stretch' }} />}
@@ -125,9 +122,7 @@ export default function RecordingScreen() {
             {rec.state === 'idle' ? 'Starting…' : paused ? 'Paused' : 'Listening'} · {formatDuration(rec.elapsedMs)}
           </Txt>
         </View>
-        <View style={styles.pill}>
-          <Txt variant="label" style={{ color: color.dText }}>{VEHICLE_LABEL[vehicle]}</Txt>
-        </View>
+        <View style={styles.iconSpacer} />
       </View>
 
       <View style={styles.noiseCard}>
@@ -193,7 +188,7 @@ const styles = StyleSheet.create({
   iconBtn: { width: touch.min, height: touch.min, borderRadius: radius.input, backgroundColor: color.dRaised, alignItems: 'center', justifyContent: 'center' },
   status: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.recRed },
-  pill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.dRaised },
+  iconSpacer: { width: touch.min },
   noiseCard: { backgroundColor: color.dSurface, borderColor: color.dBorder, borderWidth: 1, borderRadius: radius.card, padding: 14, gap: 10 },
   meter: { flexDirection: 'row', gap: 6 },
   meterSeg: { flex: 1, height: 8, borderRadius: 4, backgroundColor: color.dRaised },

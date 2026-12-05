@@ -4,9 +4,6 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 
 import type { Recording } from '../src/db/recordings'
-import type { JobCard } from '../src/nlp'
-import { jobCardHtml } from '../src/export/jobcardHtml'
-import { jobCardText } from '../src/export/jobcardText'
 import { manifestLines, toJsonl } from '../src/export/trainingManifest'
 import { crc32, zip } from '../src/export/zip'
 
@@ -40,10 +37,10 @@ describe('zip', () => {
 })
 
 const rec = (over: Partial<Recording>): Recording => ({
-  id: 'a1', createdAt: 0, vehicleType: 'bike', vehicleName: null, title: null, wavPath: 'file:///x/a1.wav',
+  id: 'a1', createdAt: 0, title: null, wavPath: 'file:///x/a1.wav',
   durationMs: 4321, noiseLevel: 'moderate', waveform: [], modelId: 'small', rawText: null,
-  text: 'ಇವಾಗ drain bolt ತೆಗೆದು', words: [], terms: [], jobCard: null, status: 'draft', transcribeMs: null,
-  userCorrected: true, ...over,
+  text: 'ಇವಾಗ drain bolt ತೆಗೆದು', words: [], terms: [], status: 'draft', transcribeMs: null, loadMs: null,
+  userCorrected: true, reference: null, demoId: null, ...over,
 })
 
 describe('training manifest', () => {
@@ -64,45 +61,5 @@ describe('training manifest', () => {
     expect(JSON.parse(lines[1]).clip_id).toBe('b2')
     expect(out).toContain('ತೆಗೆದು')
     expect(toJsonl([])).toBe('')
-  })
-})
-
-const card: JobCard = {
-  vehicle: { type: 'bike', name: 'Bajaj NS200', regNo: 'KA-05-AB-1234', customer: '', service: '' },
-  complaint: 'coolant ಸೋರುತ್ತೆ',
-  diagnosis: 'drain bolt <loose> & washer\nworn',
-  work: [{ text: 'drain bolt ತೆಗೆದು clean', done: true }, { text: 'air out', done: false }, { text: '  ', done: false }],
-  parts: [{ name: 'washer', qty: '1', price: '20' }, { name: '', qty: '', price: '' }],
-  labour: '150',
-}
-
-describe('job card PDF html', () => {
-  const html = jobCardHtml(card, new Date(2026, 11, 4))
-
-  it('includes the filled fields and skips empty ones', () => {
-    expect(html).toContain('Bike · Bajaj NS200')
-    expect(html).toContain('KA-05-AB-1234')
-    expect(html).not.toContain('<td>Customer</td>')
-    expect(html).toContain('coolant ಸೋರುತ್ತೆ')
-    expect(html).toContain('☑ drain bolt ತೆಗೆದು clean')
-    expect(html).toContain('☐ air out')
-    expect(html.match(/<li>/g)).toHaveLength(2)
-    expect(html).toContain('<td>washer</td>')
-    expect(html).toContain('₹150')
-    expect(html).toContain('4 Dec 2026')
-  })
-
-  it('escapes user text and keeps line breaks', () => {
-    expect(html).toContain('drain bolt &lt;loose&gt; &amp; washer<br>worn')
-    expect(html).not.toContain('<loose>')
-  })
-
-  it('omits sections with nothing in them', () => {
-    const empty = jobCardHtml({ ...card, complaint: '', diagnosis: ' ', work: [], parts: [], labour: '' })
-    expect(empty).not.toContain('<h2>')
-  })
-
-  it('matches the text share for the same card', () => {
-    expect(jobCardText(card)).toContain('Labour: ₹150')
   })
 })

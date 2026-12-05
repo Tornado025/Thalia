@@ -67,8 +67,8 @@ export default function HistoryScreen() {
 
   function confirmRetranscribe(r: Recording, m: ModelInfo) {
     const warn = r.userCorrected
-      ? 'This replaces the transcript and your corrections, and rebuilds the job card.'
-      : 'This replaces the transcript and rebuilds the job card.'
+      ? 'This replaces the transcript and your corrections.'
+      : 'This replaces the transcript.'
     Alert.alert(`Re-transcribe with ${m.name}?`, warn, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Re-transcribe', onPress: () => retranscribe(r, m) },
@@ -116,7 +116,7 @@ export default function HistoryScreen() {
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={
           <View style={{ gap: 14, marginBottom: 4 }}>
-            <TitleBlock title="History" subtitle="Every recording, with its audio and job card" />
+            <TitleBlock title="History" subtitle="Every recording, with its audio and transcript" />
             <View style={styles.search}>
               <Search size={18} color={color.muted} />
               <TextInput
@@ -142,8 +142,9 @@ export default function HistoryScreen() {
           ) : (
             <View style={styles.empty}>
               <Txt variant="subTitle">No recordings yet</Txt>
-              <Txt variant="caption" style={{ textAlign: 'center' }}>Record a job and it shows up here with its transcript and job card.</Txt>
-              <Button label="Record a job" icon={Mic} onPress={() => router.navigate('/')} />
+              <Txt variant="caption" style={{ textAlign: 'center' }}>Record a clip or try a demo clip, and it shows up here with its transcript.</Txt>
+              <Button label="Record" icon={Mic} onPress={() => router.navigate('/')} />
+              <Button label="Try a demo clip" kind="secondary" onPress={() => router.push('/demos')} />
             </View>
           )
         }

@@ -4,15 +4,10 @@ import { create } from 'zustand'
 
 import { getEngine } from '../asr'
 import { hasDownloadUrl, models, type ModelInfo } from './manifest'
+import { authHeaders } from './hf'
 import { downloadFraction } from './progress'
 
 const FREE_SPACE_MARGIN = 1.1
-
-/** Read-only token for the private Hugging Face model repo (EXPO_PUBLIC_HF_TOKEN in .env.local).
- * It ships inside the app, so it must be a fine-grained token with read access to that repo only. */
-const HF_TOKEN = process.env.EXPO_PUBLIC_HF_TOKEN
-const authHeaders = (url: string): Record<string, string> =>
-  HF_TOKEN && url.startsWith('https://huggingface.co/') ? { Authorization: `Bearer ${HF_TOKEN}` } : {}
 
 export const modelFile = (m: ModelInfo) => new File(Paths.document, 'models', m.file)
 

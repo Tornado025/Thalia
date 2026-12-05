@@ -1,6 +1,7 @@
 # Thalia
 
-Kannada–English mechanic speech → transcript → job card, fully on-device.
+Kannada–English mechanic speech → transcript, fully on-device, with inference stats and demo clips to
+try the models on. (The job card feature was removed in Dec 2026.)
 RVCE CSE project. Start with [`CLAUDE.md`](CLAUDE.md) and the docs in [`docs/`](docs/).
 
 ## Setup
@@ -28,9 +29,10 @@ npx expo run:android
 
 | Path | What |
 |---|---|
-| `app/` | Expo Router screens (tabs: Record · History · Models; stack: recording, transcript, job, compare) |
+| `app/` | Expo Router screens (tabs: Record · History · Models; stack: recording, transcript, compare, demos, benchmark) |
 | `src/asr` | `ASREngine` interface, mock engine, whisper.rn engine |
-| `src/nlp` | normalize, findTerms, findUncertain, toAllKannada, buildJobCard — pure + unit-tested |
+| `src/nlp` | normalize, findTerms, findUncertain, toAllKannada — pure + unit-tested |
+| `src/demos` | demo clips: test-set clips with human references; audio from the private HF repo, list in `assets/demos.json` |
 | `src/audio` | PCM collector + resampler, WAV encode/parse/save, noise meter, waveform peaks, shared player |
 | `src/db` | expo-sqlite client, migrations, recordings, corrections |
 | `src/ui` | theme tokens + components |
@@ -54,6 +56,15 @@ npx expo run:android
   screen (long-press the version on Models) → `benchmarks` table → CSV.
 - [ ] **M6** app side done (re-transcribe with another model, voice search, stale-model fallback,
   low-storage check); still to do: benchmarks on a 2nd phone, `eval` for the new models, demo script.
+
+## Since M6 (Dec 2026)
+
+- Job card, vehicle picker and the Mixed/ಕನ್ನಡ/English script switch removed. The app is transcription only.
+- Transcript screen shows **How it ran**: model, audio length, transcribe time, speed (× real time), model load.
+- **Demo clips** (Home → Try a demo clip): 12 test-set clips (5 channels, unseen speakers, 8–20 s), downloaded
+  from the private HF repo on first use. Their transcript screen and Compare score against the human reference
+  (WER, CER, terms found).
+- iOS: download progress and file sizes arrive as BigInt; converted in `src/models/progress.ts`.
 
 ## Models
 

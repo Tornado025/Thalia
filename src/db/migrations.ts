@@ -33,6 +33,11 @@ export const MIGRATIONS: string[] = [
      audio_ms INTEGER, load_ms INTEGER, transcribe_ms INTEGER, rtf REAL, text TEXT
    );`,
   `CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+  // Inference stats and demo clips. vehicle_type / vehicle_name / job_card_json stay in the table
+  // (SQLite can't drop them without a rebuild) but are no longer used.
+  `ALTER TABLE recordings ADD COLUMN load_ms INTEGER;
+   ALTER TABLE recordings ADD COLUMN reference TEXT;
+   ALTER TABLE recordings ADD COLUMN demo_id TEXT;`,
 ]
 
 export async function migrate(db: SQLiteDatabase) {

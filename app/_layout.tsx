@@ -39,8 +39,8 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="recording" options={{ presentation: 'fullScreenModal', contentStyle: { backgroundColor: color.dBg } }} />
         <Stack.Screen name="transcript/[id]" />
-        <Stack.Screen name="job/[id]" />
         <Stack.Screen name="compare" />
+        <Stack.Screen name="demos" />
         <Stack.Screen name="benchmark" />
       </Stack>
     </GestureHandlerRootView>

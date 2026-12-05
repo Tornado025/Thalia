@@ -1,7 +1,7 @@
-# Thalia — Kannada mechanic speech-to-job-card app
+# Thalia — Kannada mechanic speech-to-text app
 
 Thalia lets a Bengaluru two/four-wheeler mechanic speak about a repair in Kannada–English
-code-mixed speech and get back an accurate transcript and an auto-filled job card. All
+code-mixed speech and get back an accurate transcript (no job card: removed Dec 2026). All
 speech recognition runs **on the phone, offline**, using our own fine-tuned Whisper models
 quantized to 8-bit (GGML `q8_0`) and run through **whisper.cpp via `whisper.rn`**.
 
@@ -25,7 +25,7 @@ College project (RVCE, CSE). Read these before writing code:
 - Storage: `expo-sqlite` (metadata), `expo-file-system` (WAV audio + model files)
 - Playback: `expo-audio`. Recording: 16 kHz mono 16-bit PCM → WAV (see ARCHITECTURE §Audio)
 - State: `zustand`. Icons: `lucide-react-native`. Fonts: Inter, Space Grotesk, Noto Sans Kannada
-- Share/export: `expo-sharing`, `expo-print` (job card PDF)
+- Share/export: `expo-sharing` (training export, benchmark CSV)
 
 ## Commands
 ```sh
@@ -57,6 +57,9 @@ npx tsc --noEmit                         # type check
    bright, noisy workshops — big buttons, high contrast.
 9. Keep UI copy short. English UI with Kannada helper lines where shown in `design/`.
 10. Use the design tokens in `src/ui/theme.ts` (values in `docs/SCREENS.md`); no ad-hoc hex codes.
+
+11. **Demo clip audio never goes in this repo** (it is public and the audio is from YouTube). It lives in
+    the private HF repo under `demo/`; `assets/demos.json` holds only transcripts, channel names, video ids.
 
 ## Fill-ins (owner: team)
 - Model download URLs + sha256 in `assets/models.json` (see `docs/MODEL_PIPELINE.md` §5)
