@@ -28,7 +28,7 @@ const MIN_FREE_BYTES = 20 * 1024 * 1024
 export function hasRoomToRecord(): boolean {
   if (isWeb) return true
   try {
-    return Paths.availableDiskSpace >= MIN_FREE_BYTES
+    return Number(Paths.availableDiskSpace) >= MIN_FREE_BYTES // BigInt on iOS
   } catch {
     return true // Can't tell — don't block recording.
   }

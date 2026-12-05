@@ -4,6 +4,7 @@ import { create } from 'zustand'
 
 import { getEngine } from '../asr'
 import { hasDownloadUrl, models, type ModelInfo } from './manifest'
+import { downloadFraction } from './progress'
 
 const FREE_SPACE_MARGIN = 1.1
 
@@ -20,7 +21,7 @@ export function isInstalled(m: ModelInfo): boolean {
   if (Platform.OS === 'web') return false
   try {
     const f = modelFile(m)
-    return f.exists && (!m.sizeBytes || f.size === m.sizeBytes)
+    return f.exists && (!m.sizeBytes || Number(f.size) === m.sizeBytes)
   } catch {
     return false
   }
@@ -53,13 +54,13 @@ export const useModels = create<ModelsState>()((set, get) => ({
     const setProg = (p?: number) => set({ progress: { ...get().progress, [m.id]: p } })
     setErr(undefined)
     if (!hasDownloadUrl(m)) return setErr('No download link yet')
-    if (Paths.availableDiskSpace < m.sizeBytes * FREE_SPACE_MARGIN) return setErr('Not enough free space')
+    if (Number(Paths.availableDiskSpace) < m.sizeBytes * FREE_SPACE_MARGIN) return setErr('Not enough free space')
 
     new Directory(Paths.document, 'models').create({ intermediates: true, idempotent: true })
     const dest = modelFile(m)
     const task = File.createDownloadTask(m.url, dest, {
       headers: authHeaders(m.url),
-      onProgress: ({ bytesWritten, totalBytes }) => setProg(totalBytes ? bytesWritten / totalBytes : 0),
+      onProgress: ({ bytesWritten, totalBytes }) => setProg(downloadFraction(bytesWritten, totalBytes, m.sizeBytes)),
     })
     tasks.set(m.id, task)
     setProg(0)
