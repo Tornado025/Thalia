@@ -21,7 +21,8 @@
       },
       "env": {
         "EXPO_PUBLIC_ASR_ENGINE": "whisper"
-      }
+      },
+      "environment": "preview"
     },
     "production": {
       "env": {

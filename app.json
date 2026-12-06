@@ -50,6 +50,12 @@
     "web": {
       "output": "single",
       "favicon": "./assets/images/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "b913f24c-3d4e-40eb-8c64-b38f0f070e74"
+      }
+    },
+    "owner": "r27"
   }
 }
