@@ -54,6 +54,5 @@ const styles = StyleSheet.create({
   },
   row: { minHeight: touch.cta, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.input },
   cancel: { alignItems: 'center', backgroundColor: color.bg, marginTop: 4 },
-  // recRed is too light on white for 4.5:1, so destructive rows are ink + underline instead.
-  destructive: { textDecorationLine: 'underline' },
+  destructive: { color: color.recRed },
 })

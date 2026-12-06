@@ -11,7 +11,7 @@ import { findTerms, findUncertain, joinWords, lexicon, uniqueTerms, type NWord }
 import { useSettings } from '@/state/useSettings'
 import { AudioRow, Button, Card, ChipRow, Header, IconButton, TermText, Txt } from '@/ui/components'
 import { modelLabel } from '@/ui/components/RecordingRow'
-import { formatDuration } from '@/ui/format'
+import { formatDuration, formatSeconds, formatSpeed } from '@/ui/format'
 import { color, font, radius, size, space, touch } from '@/ui/theme'
 
 export default function TranscriptScreen() {
@@ -65,12 +65,12 @@ export default function TranscriptScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
-      <Header title="Review transcript" />
+      <Header title={rec.title ?? (rec.demoId ? 'Demo clip' : 'Transcript')} />
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         <AudioRow id={rec.id} uri={rec.wavPath} durationMs={rec.durationMs} peaks={rec.waveform} />
         <Card style={{ paddingVertical: 14 }}>
           <TermText words={words} terms={terms} uncertain={current ? [current.index] : []} onPressWord={startEdit} />
-          <Txt variant="caption" style={{ marginTop: 8 }}>Tap any word to correct it</Txt>
+          <Txt variant="caption" style={{ marginTop: 8 }}>Tap a word to fix it</Txt>
         </Card>
 
         <RunStats rec={rec} />
@@ -78,9 +78,9 @@ export default function TranscriptScreen() {
 
         {editingWord && editing !== null && (
           <Card style={{ gap: 10 }}>
-            <Txt variant="overline">Correct this word</Txt>
+            <Txt variant="overline">Fix word</Txt>
             {editingWord.fixedFrom && (
-              <Txt variant="caption">Auto-fixed — the model heard “{editingWord.fixedFrom}”</Txt>
+              <Txt variant="caption">Model heard “{editingWord.fixedFrom}”</Txt>
             )}
             <TextInput
               value={draft}
@@ -101,7 +101,7 @@ export default function TranscriptScreen() {
 
         {current && editing === null && (
           <View style={styles.unsure}>
-            <Txt variant="semibold" style={{ color: color.uncertainText }}>Not sure about one word — which did you say?</Txt>
+            <Txt variant="semibold" style={{ color: color.uncertainText }}>Which did you say?</Txt>
             <View style={styles.row}>
               {current.candidates.map((c) => (
                 <Pressable
@@ -121,14 +121,14 @@ export default function TranscriptScreen() {
           <View style={styles.fixed}>
             <CheckCircle2 size={18} color={color.successText} />
             <Txt variant="semibold" style={{ color: color.successText, flex: 1 }}>
-              {saveCorrections ? 'Fixed — added to your training queue' : 'Fixed'}
+              {saveCorrections ? 'Fixed · saved for training' : 'Fixed'}
             </Txt>
           </View>
         )}
 
         {terms.length > 0 && (
           <View style={{ gap: 8 }}>
-            <Txt variant="overline">Parts & faults detected</Txt>
+            <Txt variant="overline">Terms</Txt>
             <ChipRow labels={uniqueTerms(terms).map((t) => t.term)} />
           </View>
         )}
@@ -139,12 +139,12 @@ export default function TranscriptScreen() {
           onPress={() => set({ saveCorrections: !saveCorrections })}
           style={styles.check}>
           {saveCorrections ? <SquareCheck size={24} color={color.ink} /> : <Square size={24} color={color.muted} />}
-          <Txt variant="body" style={{ flex: 1 }}>Save my corrections to improve the model</Txt>
+          <Txt variant="body" style={{ flex: 1 }}>Save fixes for training</Txt>
         </Pressable>
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button big label="Compare models on this clip" iconRight={ArrowRight} onPress={() => router.push(`/compare?clip=${rec.id}`)} />
+        <Button big label="Compare models" iconRight={ArrowRight} onPress={() => router.push(`/compare?clip=${rec.id}`)} />
       </View>
     </SafeAreaView>
   )
@@ -152,33 +152,29 @@ export default function TranscriptScreen() {
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
   return (
-    <View style={styles.stat}>
+    <View style={[styles.stat, wide && { width: '100%' }]}>
       <Txt variant="caption">{label}</Txt>
       <Txt variant="semibold">{value}</Txt>
     </View>
   )
 }
 
-/** How the current transcript was made: model, audio length, load and transcribe time, speed. */
+/** How the current transcript was made: model, audio length, transcribe time, speed, model load. */
 function RunStats({ rec }: { rec: Recording }) {
   if (!rec.modelId || rec.transcribeMs === null) return null
-  const speed = rec.transcribeMs > 0 ? rec.durationMs / rec.transcribeMs : null
+  const speed = formatSpeed(rec.durationMs, rec.transcribeMs)
   return (
-    <Card style={{ gap: 10 }}>
-      <Txt variant="overline">How it ran</Txt>
+    <Card style={{ gap: 12 }}>
+      <Txt variant="overline">Inference</Txt>
       <View style={styles.stats}>
-        <Stat label="Model" value={modelLabel(rec.modelId) ?? '–'} />
+        <Stat wide label="Model" value={modelLabel(rec.modelId) ?? '–'} />
         <Stat label="Audio" value={formatDuration(rec.durationMs)} />
-        <Stat label="Transcribe time" value={`${(rec.transcribeMs / 1000).toFixed(1)} s`} />
-        <Stat label="Speed" value={speed ? `${speed.toFixed(1)}× real time` : '–'} />
-        {rec.loadMs !== null && <Stat label="Model load" value={`${(rec.loadMs / 1000).toFixed(1)} s`} />}
+        <Stat label="Transcribe" value={formatSeconds(rec.transcribeMs)} />
+        <Stat label="Real-time speed" value={speed ?? '–'} />
+        {rec.loadMs !== null && <Stat label="Model load" value={formatSeconds(rec.loadMs)} />}
       </View>
-      <Txt variant="caption">
-        {speed && speed >= 1 ? 'Faster than real time.' : 'Slower than real time.'} Model load is near 0 s when the model was
-        already in memory.
-      </Txt>
     </Card>
   )
 }
@@ -192,25 +188,21 @@ function ReferenceCard({ reference, hypothesis, edited }: { reference: string; h
     findTerms(hypothesis, lexicon).map((x) => x.term),
   )
   return (
-    <Card style={{ gap: 10 }}>
-      <Txt variant="overline">Reference (human transcript)</Txt>
-      <Txt variant="body" style={{ fontSize: size.transcript, lineHeight: size.transcript * 1.65 }}>{reference}</Txt>
+    <Card style={{ gap: 12 }}>
+      <Txt variant="overline">Reference{edited ? ' · scored on your edits' : ''}</Txt>
+      <Txt variant="body" style={{ fontSize: size.transcript, lineHeight: size.transcript * 1.6 }}>{reference}</Txt>
       <View style={styles.stats}>
         <Stat label="WER" value={pct(wer)} />
         <Stat label="CER" value={pct(cer)} />
-        <Stat label="Terms found" value={t.total ? `${t.found} / ${t.total}` : '–'} />
+        <Stat label="Terms" value={t.total ? `${t.found} / ${t.total}` : '–'} />
       </View>
-      <Txt variant="caption">
-        {edited ? 'Scored on your edited transcript, not the raw model output. ' : ''}Lower WER/CER is better. Terms uses the app
-        lexicon, so it only approximates the report’s JTA.
-      </Txt>
     </Card>
   )
 }
 
 const styles = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
-  stat: { width: '50%', gap: 2, paddingRight: 8 },
+  stat: { width: '33.33%', gap: 2, paddingRight: 8 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   page: { paddingHorizontal: space.screen, paddingBottom: 24, gap: space.gapL },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },

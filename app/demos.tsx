@@ -14,7 +14,7 @@ import { transcribeRecording } from '@/state/transcribe'
 import { useSettings } from '@/state/useSettings'
 import { Button, Card, ChipRow, Header, Txt, Waveform } from '@/ui/components'
 import { modelLabel } from '@/ui/components/RecordingRow'
-import { formatDuration } from '@/ui/format'
+import { formatDuration, formatSeconds, formatSpeed } from '@/ui/format'
 import { space } from '@/ui/theme'
 
 type Busy = { id: string; stage: string }
@@ -36,7 +36,7 @@ export default function DemosScreen() {
   async function run(d: Demo) {
     if (busy) return
     if (!ready) {
-      Alert.alert('Download a model first', `${model?.name ?? 'The active model'} isn’t on this phone yet.`, [
+      Alert.alert(`Download ${model?.name ?? 'a model'} first`, undefined, [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Go to Models', onPress: () => router.navigate('/models') },
       ])
@@ -60,10 +60,7 @@ export default function DemosScreen() {
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
       <Header title="Demo clips" />
       <ScrollView contentContainerStyle={styles.page}>
-        <Txt variant="caption" style={{ fontSize: 14 }}>
-          Real workshop clips from the test set: speakers the models never heard in training, each with a human
-          transcript to score against. Audio downloads on first use (under 1 MB each).
-        </Txt>
+        <Txt variant="caption">Test-set clips with human transcripts. Speakers unseen in training.</Txt>
         {demos.map((d) => {
           const rec = added[d.id]
           const terms = uniqueTerms(findTerms(d.reference, lexicon)).map((t) => t.term).slice(0, 5)
@@ -74,15 +71,19 @@ export default function DemosScreen() {
                 <Txt variant="semibold">{d.title}</Txt>
                 <Txt variant="caption">
                   {formatDuration(d.durationMs)} · {d.noise} noise
-                  {rec?.modelId ? ` · last run: ${modelLabel(rec.modelId)}` : ''}
                 </Txt>
               </View>
               <Waveform peaks={d.waveform} height={28} />
               <Txt variant="body" numberOfLines={2} style={{ fontSize: 14 }}>{d.reference}</Txt>
               {terms.length > 0 && <ChipRow labels={terms} />}
+              {rec?.modelId && rec.transcribeMs ? (
+                <Txt variant="caption">
+                  Last run: {modelLabel(rec.modelId)} · {formatSeconds(rec.transcribeMs)} · {formatSpeed(rec.durationMs, rec.transcribeMs)} real time
+                </Txt>
+              ) : null}
               <View style={styles.row}>
                 <Button
-                  label={mine ? busy!.stage : `Transcribe with ${model?.name ?? 'model'}`}
+                  label={mine ? busy!.stage : 'Transcribe'}
                   icon={mine ? undefined : Play}
                   loading={mine}
                   disabled={!!busy}
@@ -96,9 +97,7 @@ export default function DemosScreen() {
             </Card>
           )
         })}
-        <Txt variant="caption">
-          Source: YouTube videos by the channels named. Used for research evaluation only; not redistributed.
-        </Txt>
+        <Txt variant="caption">Audio from YouTube channels, for research evaluation only.</Txt>
       </ScrollView>
     </SafeAreaView>
   )

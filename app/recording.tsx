@@ -101,7 +101,7 @@ export default function RecordingScreen() {
         </Txt>
         <Txt variant="body" style={{ color: color.dMuted, textAlign: 'center' }}>
           {rec.state === 'denied'
-            ? 'Allow microphone access in Settings to record. Audio stays on this phone.'
+            ? 'Allow microphone access in Settings.'
             : rec.error}
         </Txt>
         {rec.state === 'denied' && <Button big label="Open Settings" onPress={() => Linking.openSettings()} style={{ alignSelf: 'stretch' }} />}
@@ -119,7 +119,7 @@ export default function RecordingScreen() {
         <View style={styles.status}>
           <View style={[styles.dot, paused && { backgroundColor: color.dMuted }]} />
           <Txt variant="semibold" style={{ color: color.dText }}>
-            {rec.state === 'idle' ? 'Starting…' : paused ? 'Paused' : 'Listening'} · {formatDuration(rec.elapsedMs)}
+            {rec.state === 'idle' ? 'Starting…' : paused ? 'Paused' : 'Recording'} · {formatDuration(rec.elapsedMs)}
           </Txt>
         </View>
         <View style={styles.iconSpacer} />
@@ -127,7 +127,7 @@ export default function RecordingScreen() {
 
       <View style={styles.noiseCard}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt variant="overline" style={{ color: color.dMuted }}>Background noise</Txt>
+          <Txt variant="overline" style={{ color: color.dMuted }}>Noise</Txt>
           <Txt variant="semibold" style={{ color: color.dText }}>{NOISE_COPY[rec.noise]}</Txt>
         </View>
         <View style={styles.meter}>
@@ -139,7 +139,7 @@ export default function RecordingScreen() {
           ))}
         </View>
         {rec.noise === 'heavy' && (
-          <Txt variant="caption" style={{ color: color.dMuted }}>Too loud — hold the phone closer to your mouth.</Txt>
+          <Txt variant="caption" style={{ color: color.dMuted }}>Hold the phone closer.</Txt>
         )}
       </View>
 
@@ -148,11 +148,8 @@ export default function RecordingScreen() {
       </View>
 
       <View style={styles.transcriptArea}>
-        <Txt variant="body" style={{ color: color.dMuted, textAlign: 'center' }}>Transcribing after you stop</Txt>
         {engineKind === 'mock' && (
-          <Txt variant="caption" style={{ color: color.dMuted, textAlign: 'center', marginTop: 6 }}>
-            Mock engine — audio is saved, the transcript is a sample sentence
-          </Txt>
+          <Txt variant="caption" style={{ color: color.dMuted, textAlign: 'center' }}>Mock engine: sample transcript</Txt>
         )}
       </View>
 
@@ -162,7 +159,7 @@ export default function RecordingScreen() {
           <Txt variant="label" style={{ color: color.dText }}>Discard</Txt>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Done" onPress={finish} style={styles.done}>
-          <Check size={44} color={color.ink} strokeWidth={2.6} />
+          <Check size={44} color={color.onAccent} strokeWidth={2.6} />
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => rec.setPaused(!paused)} style={styles.sideBtn}>
           {paused ? <Play size={22} color={color.dText} /> : <Pause size={22} color={color.dText} />}
@@ -174,7 +171,6 @@ export default function RecordingScreen() {
         <View style={styles.overlay} accessibilityLiveRegion="polite">
           <ActivityIndicator size="large" color={color.accent} />
           <Txt variant="subTitle" style={{ color: color.dText }}>Transcribing… {progress}%</Txt>
-          <Txt variant="caption" style={{ color: color.dMuted }}>Running on this phone, offline</Txt>
         </View>
       )}
     </SafeAreaView>

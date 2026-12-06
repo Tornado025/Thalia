@@ -11,7 +11,7 @@ import { exportTrainingQueue } from '@/export/trainingExport'
 import { formatPct, formatSize, hasDownloadUrl, models, type ModelInfo } from '@/models/manifest'
 import { useModels } from '@/models/store'
 import { useSettings } from '@/state/useSettings'
-import { Button, Card, TitleBlock, Txt } from '@/ui/components'
+import { Button, Card, Header, Txt } from '@/ui/components'
 import { color, radius, space, touch } from '@/ui/theme'
 
 function ModelStatus({ m }: { m: ModelInfo }) {
@@ -19,18 +19,18 @@ function ModelStatus({ m }: { m: ModelInfo }) {
   const p = progress[m.id]
 
   if (engineKind === 'mock') {
-    return <StatusLine icon={Download} text={`Mock engine · needs ${m.minRamGB} GB+ RAM on device`} />
+    return <StatusLine icon={Download} text="Mock engine" />
   }
   if (installed[m.id]) {
     return (
       <View style={styles.statusRow}>
-        <StatusLine icon={CheckCircle2} text="Installed on this phone" />
+        <StatusLine icon={CheckCircle2} text="Downloaded" />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Delete ${m.name}`}
           hitSlop={10}
           onPress={() =>
-            Alert.alert(`Delete ${m.name}?`, `Frees ${formatSize(m.sizeBytes)}. You can download it again later.`, [
+            Alert.alert(`Delete ${m.name}?`, `Frees ${formatSize(m.sizeBytes)}.`, [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete', style: 'destructive', onPress: () => remove(m) },
             ])
@@ -55,9 +55,9 @@ function ModelStatus({ m }: { m: ModelInfo }) {
     <View style={{ gap: 8 }}>
       {error[m.id] && <Txt variant="caption" style={{ color: color.recRed }}>{error[m.id]}</Txt>}
       {hasDownloadUrl(m) ? (
-        <Button label={`Download (${formatSize(m.sizeBytes)})`} kind="secondary" icon={Download} onPress={() => download(m)} />
+        <Button label={`Download · ${formatSize(m.sizeBytes)}`} kind="secondary" icon={Download} onPress={() => download(m)} />
       ) : (
-        <StatusLine icon={Download} text={`Not on this phone · needs ${m.minRamGB} GB+ RAM`} />
+        <StatusLine icon={Download} text="No download link" />
       )}
     </View>
   )
@@ -82,7 +82,7 @@ export default function ModelsScreen() {
     setExporting(true)
     try {
       const n = await exportTrainingQueue()
-      if (!n) Alert.alert('Nothing to export', 'The corrected clips have no audio on this phone.')
+      if (!n) Alert.alert('Nothing to export', 'The fixed clips have no audio.')
     } catch (e) {
       Alert.alert('Export failed', e instanceof Error ? e.message : String(e))
     } finally {
@@ -97,16 +97,16 @@ export default function ModelsScreen() {
 
   function select(m: ModelInfo) {
     if (engineKind === 'whisper' && !installed[m.id]) {
-      Alert.alert(`${m.name} is not on this phone`, 'Download it first, then select it.')
+      Alert.alert(`Download ${m.name} first`)
       return
     }
     set({ activeModelId: m.id })
   }
 
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+      <Header title="Models" />
       <ScrollView contentContainerStyle={styles.page}>
-        <TitleBlock title="Models" subtitle="All run offline, on this phone" />
 
         {models.map((m) => {
           const on = m.id === activeModelId
@@ -116,7 +116,7 @@ export default function ModelsScreen() {
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
               onPress={() => select(m)}
-              style={[styles.model, { borderColor: on ? color.ink : color.border }]}>
+              style={[styles.model, { borderColor: on ? color.accent : color.border }]}>
               <View style={styles.modelHead}>
                 <View style={[styles.radio, on && styles.radioOn]}>{on && <View style={styles.radioDot} />}</View>
                 <View style={{ flex: 1 }}>
@@ -128,36 +128,35 @@ export default function ModelsScreen() {
                 <Stat label="Size" value={formatSize(m.sizeBytes)} />
                 <Stat label="WER" value={formatPct(m.eval.wer)} />
                 <Stat label="CER" value={formatPct(m.eval.cer)} />
-                <Stat label="Jargon acc." value={formatPct(m.eval.jta)} />
+                <Stat label="JTA" value={formatPct(m.eval.jta)} />
               </View>
               <ModelStatus m={m} />
             </Pressable>
           )
         })}
 
-        <Txt variant="caption">WER / CER / jargon accuracy: research eval of the full-precision models (test split, beam 5).</Txt>
+        <Txt variant="caption">Scores on the held-out test set.</Txt>
 
-        <Button label="Compare all models on one clip" kind="secondary" iconRight={ArrowRight} onPress={() => router.push('/compare')} />
+        <Button label="Compare models" kind="secondary" iconRight={ArrowRight} onPress={() => router.push('/compare')} />
 
         <Card style={styles.queue}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt variant="semibold">Training queue</Txt>
-            <Txt variant="caption">{queued} corrected clip{queued === 1 ? '' : 's'} ready for the next fine-tune</Txt>
+            <Txt variant="semibold">Training clips</Txt>
+            <Txt variant="caption">{queued} fixed clip{queued === 1 ? '' : 's'}</Txt>
           </View>
           <Button label={exporting ? 'Exporting…' : 'Export'} kind="dark" disabled={!queued || exporting} onPress={exportQueue} />
         </Card>
 
         <Card style={styles.queue}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt variant="semibold">Boost workshop words</Txt>
-            <Txt variant="caption">Prompts the model with the part-name glossary</Txt>
+            <Txt variant="semibold">Boost part names</Txt>
           </View>
           <Switch
             value={boostWorkshopWords}
             onValueChange={(v) => set({ boostWorkshopWords: v })}
             trackColor={{ true: color.accent, false: color.borderStrong }}
-            thumbColor={color.surface}
-            accessibilityLabel="Boost workshop words"
+            thumbColor={color.ink}
+            accessibilityLabel="Boost part names"
           />
         </Card>
 
@@ -182,12 +181,12 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: space.screen, gap: 14 },
+  page: { paddingHorizontal: space.screen, paddingBottom: 24, gap: space.gapM },
   model: { backgroundColor: color.surface, borderRadius: radius.card, borderWidth: 2, padding: 14, gap: 12 },
   modelHead: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: touch.min },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.borderStrong, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: color.ink },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.ink },
+  radioOn: { borderColor: color.accent },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent },
   stats: { flexDirection: 'row', gap: 8 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 },

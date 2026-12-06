@@ -24,7 +24,8 @@ College project (RVCE, CSE). Read these before writing code:
   `EXPO_PUBLIC_HF_TOKEN` (read-only, that repo only).
 - Storage: `expo-sqlite` (metadata), `expo-file-system` (WAV audio + model files)
 - Playback: `expo-audio`. Recording: 16 kHz mono 16-bit PCM → WAV (see ARCHITECTURE §Audio)
-- State: `zustand`. Icons: `lucide-react-native`. Fonts: Inter, Space Grotesk, Noto Sans Kannada
+- State: `zustand`. Icons: `lucide-react-native`. Fonts: Inria Sans (`assets/fonts`), Noto Sans Kannada.
+  Dark theme: charcoal bg, white text, yellow accent, 8 px corners, no tab bar
 - Share/export: `expo-sharing` (training export, benchmark CSV)
 
 ## Commands

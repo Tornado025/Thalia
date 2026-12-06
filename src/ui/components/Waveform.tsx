@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { color } from '../theme'
 
 /** Bar waveform; bars before `progress` (0..1) are drawn in `playedColor`. */
-export function Waveform({ peaks, progress = 0, height = 32, barColor = color.borderStrong, playedColor = color.ink }: {
+export function Waveform({ peaks, progress = 0, height = 32, barColor = color.borderStrong, playedColor = color.accent }: {
   peaks: number[]; progress?: number; height?: number; barColor?: string; playedColor?: string
 }) {
   return (

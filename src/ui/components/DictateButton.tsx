@@ -73,9 +73,9 @@ export function DictateButton({ label, onText, compact }: { label: string; onTex
       accessibilityLabel={recording ? `Stop dictating ${label}` : `Dictate ${label}`}
       onPress={recording ? stopAndTranscribe : rec.start}
       style={({ pressed }) => [styles.btn, recording ? styles.rec : styles.idle, compact && styles.compact, pressed && { opacity: 0.85 }]}>
-      {recording ? <Square size={18} color={color.dText} fill={color.dText} /> : <Mic size={20} color={color.ink} />}
+      {recording ? <Square size={18} color={color.dText} fill={color.dText} /> : <Mic size={20} color={color.onAccent} />}
       {!compact && (
-        <Txt variant="semibold" style={{ color: recording ? color.dText : color.ink }}>
+        <Txt variant="semibold" style={{ color: recording ? color.dText : color.onAccent }}>
           {recording ? formatDuration(rec.elapsedMs) : 'Speak'}
         </Txt>
       )}
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
   },
   idle: { backgroundColor: color.accent },
-  rec: { backgroundColor: color.ink },
+  rec: { backgroundColor: color.recRed },
   busy: { backgroundColor: color.segmentBg },
   compact: { minWidth: touch.min, width: touch.min, paddingHorizontal: 0 },
 })

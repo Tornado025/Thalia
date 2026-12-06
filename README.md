@@ -29,7 +29,7 @@ npx expo run:android
 
 | Path | What |
 |---|---|
-| `app/` | Expo Router screens (tabs: Record · History · Models; stack: recording, transcript, compare, demos, benchmark) |
+| `app/` | Expo Router screens, one stack: home (record + history), models, recording, transcript, compare, demos, benchmark |
 | `src/asr` | `ASREngine` interface, mock engine, whisper.rn engine |
 | `src/nlp` | normalize, findTerms, findUncertain, toAllKannada — pure + unit-tested |
 | `src/demos` | demo clips: test-set clips with human references; audio from the private HF repo, list in `assets/demos.json` |

@@ -5,14 +5,12 @@ import { audioFileExists } from '../../audio/paths'
 import { usePlayback } from '../../audio/player'
 import type { Recording } from '../../db/recordings'
 import { modelById } from '../../models/manifest'
-import { uniqueTerms } from '../../nlp'
-import { formatClock, formatDuration } from '../format'
+import { formatClock, formatDuration, formatSeconds, formatSpeed } from '../format'
 import { color } from '../theme'
 import { PlayButton } from './AudioRow'
 import { Card } from './Card'
-import { Chip, ChipRow } from './Chip'
+import { Chip } from './Chip'
 import { Txt } from './Txt'
-import { Waveform } from './Waveform'
 
 export function recordingLabel(r: Recording) {
   return r.title ?? (r.demoId ? 'Demo clip' : 'Recording')
@@ -31,6 +29,12 @@ export function RecordingRow({ rec, onLongPress, compact }: { rec: Recording; on
   const { id: activeId, playing, positionSec, toggle } = usePlayback()
   const active = activeId === rec.id
   const hasAudio = !compact && audioFileExists(rec.wavPath)
+  const speed = formatSpeed(rec.durationMs, rec.transcribeMs)
+  const stats = [
+    modelLabel(rec.modelId),
+    rec.transcribeMs ? formatSeconds(rec.transcribeMs) : null,
+    speed ? `${speed} real time` : null,
+  ].filter((x): x is string => !!x)
   return (
     <Pressable
       accessibilityRole="button"
@@ -44,22 +48,14 @@ export function RecordingRow({ rec, onLongPress, compact }: { rec: Recording; on
             <Txt variant="semibold" numberOfLines={1}>{recordingLabel(rec)}</Txt>
             <Txt variant="caption" numberOfLines={1}>
               {formatClock(rec.createdAt)} · {active ? `${formatDuration(positionSec * 1000)} / ` : ''}{formatDuration(rec.durationMs)}
-              {modelLabel(rec.modelId) ? ` · ${modelLabel(rec.modelId)}` : ''}
             </Txt>
           </View>
-          {rec.demoId && <Chip pill label="Demo" tone="neutral" />}
+          {rec.demoId && <Chip label="Demo" tone="neutral" />}
         </View>
-        {!compact && rec.waveform.length > 0 && (
-          <Waveform peaks={rec.waveform} height={28} progress={active && rec.durationMs ? (positionSec * 1000) / rec.durationMs : 0} />
-        )}
         {!compact && rec.text ? (
-          <Txt variant="body" numberOfLines={2} style={{ color: color.textSecondary, fontSize: 14 }}>{rec.text}</Txt>
+          <Txt variant="body" numberOfLines={2} style={{ color: color.textSecondary, fontSize: 15 }}>{rec.text}</Txt>
         ) : null}
-        <View style={styles.bottom}>
-          <View style={{ flex: 1 }}>
-            <ChipRow labels={uniqueTerms(rec.terms).map((t) => t.term).slice(0, compact ? 3 : 5)} />
-          </View>
-        </View>
+        {stats.length > 0 && <Txt variant="caption" numberOfLines={1}>{stats.join(' · ')}</Txt>}
       </Card>
     </Pressable>
   )
@@ -68,5 +64,4 @@ export function RecordingRow({ rec, onLongPress, compact }: { rec: Recording; on
 const styles = StyleSheet.create({
   card: { gap: 10 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 })

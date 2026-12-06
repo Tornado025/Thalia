@@ -12,7 +12,7 @@ import { models } from '@/models/manifest'
 import { useModels } from '@/models/store'
 import { AudioRow, Button, Card, Header, TermText, Txt } from '@/ui/components'
 import { recordingLabel } from '@/ui/components/RecordingRow'
-import { formatDuration } from '@/ui/format'
+import { formatDuration, formatSeconds } from '@/ui/format'
 import { color, font, radius, size, space, touch } from '@/ui/theme'
 
 type Status = { state: 'waiting' } | { state: 'running'; pct: number } | { state: 'done'; run: ModelRun } | { state: 'error'; message: string }
@@ -77,7 +77,6 @@ export default function CompareScreen() {
         {!clip ? (
           <Card style={{ gap: 10 }}>
             <Txt variant="semibold">No transcribed clips yet</Txt>
-            <Txt variant="caption">Record a clip or try a demo clip first, then compare the models on it.</Txt>
             <Button label="Record" onPress={() => router.replace('/recording')} />
           </Card>
         ) : (
@@ -92,10 +91,10 @@ export default function CompareScreen() {
                 <Txt variant="semibold" numberOfLines={1}>{recordingLabel(clip)} · {formatDuration(clip.durationMs)}</Txt>
                 <Txt variant="caption">
                   {clip.noiseLevel ? `Noise: ${clip.noiseLevel} · ` : ''}
-                  {reference ? 'scored against your corrected transcript' : 'not corrected — no score'}
+                  {reference ? (clip.reference ? 'Scored against reference' : 'Scored against your fixes') : 'No reference, not scored'}
                 </Txt>
               </View>
-              {!running && <ChevronDown size={22} color={color.ink} />}
+              {!running && <ChevronDown size={22} color={color.muted} />}
             </Pressable>
 
             {picking && (
@@ -103,7 +102,7 @@ export default function CompareScreen() {
                 {clips.map((r) => (
                   <Pressable key={r.id} accessibilityRole="button" onPress={() => pick(r)} style={styles.pickRow}>
                     <Txt variant={r.id === clip.id ? 'semibold' : 'body'} numberOfLines={1} style={{ flex: 1 }}>{recordingLabel(r)}</Txt>
-                    <Txt variant="caption">{r.userCorrected ? 'corrected · ' : ''}{formatDuration(r.durationMs)}</Txt>
+                    <Txt variant="caption">{formatDuration(r.durationMs)}</Txt>
                   </Pressable>
                 ))}
               </Card>
@@ -113,12 +112,11 @@ export default function CompareScreen() {
 
             <Button
               big
-              label={running ? 'Running…' : `Run ${ready.length === 1 ? 'the model' : `all ${ready.length} models`}`}
+              label={running ? 'Running…' : `Run ${ready.length} model${ready.length === 1 ? '' : 's'}`}
               icon={running ? undefined : Play}
               disabled={running || !ready.length}
               onPress={runAll}
             />
-            {running && <Txt variant="caption">Models run one at a time. The big model can take a few minutes.</Txt>}
 
             {models.map((m) =>
               isReady(m.id) ? (
@@ -126,14 +124,12 @@ export default function CompareScreen() {
               ) : (
                 <Card key={m.id} style={styles.dashed}>
                   <Txt variant="semibold">{m.name}</Txt>
-                  <Txt variant="caption">Download to compare</Txt>
+                  <Txt variant="caption">Not downloaded</Txt>
                 </Card>
               ),
             )}
 
-            {reference && (
-              <Txt variant="caption">Struck-through = differs from your corrected transcript · highlighted = workshop term</Txt>
-            )}
+            {reference && <Txt variant="caption">Struck through: differs from the reference</Txt>}
           </>
         )}
       </ScrollView>
@@ -149,7 +145,7 @@ function ModelCard({ name, status, reference }: { name: string; status?: Status;
     <Card style={{ gap: 8 }}>
       <View style={styles.cardHead}>
         <Txt variant="semibold" style={{ flex: 1 }}>{name}</Txt>
-        {done && <Txt variant="caption">{(done.transcribeMs / 1000).toFixed(1)} s</Txt>}
+        {done && <Txt variant="caption">{formatSeconds(done.transcribeMs)} · load {formatSeconds(done.loadMs)}</Txt>}
         {diff && <Txt variant="semibold" style={styles.score}>{Math.round(diff.wer * 100)}% WER</Txt>}
       </View>
 
@@ -157,7 +153,7 @@ function ModelCard({ name, status, reference }: { name: string; status?: Status;
       {status?.state === 'waiting' && <Txt variant="caption">Waiting…</Txt>}
       {status?.state === 'running' && (
         <View style={styles.cardHead}>
-          <ActivityIndicator color={color.ink} />
+          <ActivityIndicator color={color.accent} />
           <Txt variant="caption">Transcribing… {Math.round(status.pct)}%</Txt>
         </View>
       )}

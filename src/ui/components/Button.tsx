@@ -7,9 +7,9 @@ import { Txt } from './Txt'
 type Kind = 'primary' | 'dark' | 'secondary' | 'ghost'
 
 const kinds: Record<Kind, { bg: string; fg: string; border?: string }> = {
-  primary: { bg: color.accent, fg: color.ink },
-  dark: { bg: color.ink, fg: color.bg },
-  secondary: { bg: color.surface, fg: color.ink, border: color.borderStrong },
+  primary: { bg: color.accent, fg: color.onAccent },
+  dark: { bg: color.raised, fg: color.ink },
+  secondary: { bg: 'transparent', fg: color.ink, border: color.borderStrong },
   ghost: { bg: 'transparent', fg: color.ink },
 }
 
