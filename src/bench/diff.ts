@@ -46,3 +46,41 @@ export function wordDiff(reference: string, hypothesis: string): WordDiff {
   const errors = d[n][m]
   return { tokens: hyp.map((text, k) => ({ text, ok: ok[k] })), errors, refWords: n, wer: n ? errors / n : m ? 1 : 0 }
 }
+
+/**
+ * Character error rate: edit distance over Unicode code points, after the same normalization as
+ * wordDiff (punctuation dropped, Latin lowercased, words joined by single spaces).
+ */
+export function charErrorRate(reference: string, hypothesis: string): number {
+  const norm = (s: string) => Array.from(split(s).map(key).join(' '))
+  const R = norm(reference)
+  const H = norm(hypothesis)
+  if (!R.length) return H.length ? 1 : 0
+  let prev = Array.from({ length: H.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= R.length; i++) {
+    const cur = [i]
+    for (let j = 1; j <= H.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (R[i - 1] === H[j - 1] ? 0 : 1))
+    }
+    prev = cur
+  }
+  return prev[H.length] / R.length
+}
+
+/**
+ * Term recall: of the lexicon terms in the reference (counted with repeats), how many the
+ * hypothesis also has. A bag-of-terms approximation of the research JTA, using the app lexicon.
+ */
+export function termRecall(refTerms: string[], hypTerms: string[]): { found: number; total: number } {
+  const left = new Map<string, number>()
+  for (const t of hypTerms) left.set(t, (left.get(t) ?? 0) + 1)
+  let found = 0
+  for (const t of refTerms) {
+    const n = left.get(t) ?? 0
+    if (n > 0) {
+      found++
+      left.set(t, n - 1)
+    }
+  }
+  return { found, total: refTerms.length }
+}

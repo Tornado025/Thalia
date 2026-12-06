@@ -7,15 +7,32 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { engineKind } from '@/asr'
 import { wordDiff } from '@/bench/diff'
 import { runModel, type ModelRun } from '@/bench/runner'
+import { findTerms, lexicon, normalizeWords } from '@/nlp'
 import { listRecordings, type Recording } from '@/db/recordings'
 import { models } from '@/models/manifest'
 import { useModels } from '@/models/store'
 import { AudioRow, Button, Card, Header, TermText, Txt } from '@/ui/components'
 import { recordingLabel } from '@/ui/components/RecordingRow'
-import { formatDuration } from '@/ui/format'
+import { formatDuration, formatSeconds } from '@/ui/format'
 import { color, font, radius, size, space, touch } from '@/ui/theme'
 
-type Status = { state: 'waiting' } | { state: 'running'; pct: number } | { state: 'done'; run: ModelRun } | { state: 'error'; message: string }
+type Status =
+  | { state: 'waiting' }
+  | { state: 'running'; pct: number }
+  | { state: 'done'; run: ModelRun; saved?: boolean }
+  | { state: 'error'; message: string }
+
+/** The clip's existing transcript as a finished run for the model that made it (raw model output). */
+function savedRun(r: Recording): Record<string, Status> {
+  if (!r.modelId || !r.rawText || r.transcribeMs === null) return {}
+  const modelId = r.modelId.replace(/^mock:/, '')
+  const norm = normalizeWords([{ text: r.rawText }], lexicon)
+  const run: ModelRun = {
+    modelId, loadMs: r.loadMs ?? 0, transcribeMs: r.transcribeMs, rawText: r.rawText,
+    text: norm.text, words: norm.words, terms: findTerms(norm.words, lexicon),
+  }
+  return { [modelId]: { state: 'done', run, saved: true } }
+}
 
 /** Run one clip through every installed model, one at a time, releasing between runs. */
 export default function CompareScreen() {
@@ -31,8 +48,10 @@ export default function CompareScreen() {
   useEffect(() => {
     listRecordings('', 30).then((rs) => {
       const withText = rs.filter((r) => r.text?.trim())
+      const first = withText.find((r) => r.id === params.clip) ?? withText[0] ?? null
       setClips(withText)
-      setClip(withText.find((r) => r.id === params.clip) ?? withText[0] ?? null)
+      setClip(first)
+      setStatus(first ? savedRun(first) : {})
     })
     return () => {
       cancelled.current = true
@@ -42,8 +61,9 @@ export default function CompareScreen() {
   // The mock engine needs no files, so every model counts as available there.
   const isReady = (id: string) => engineKind === 'mock' || !!installed[id]
   const ready = models.filter((m) => isReady(m.id))
-  // The user's corrected transcript is the reference; without corrections there is nothing to score against.
-  const reference = clip?.userCorrected ? clip.text ?? null : null
+  // Demo clips carry a human reference; otherwise the user's corrected transcript is the reference,
+  // and without corrections there is nothing to score against.
+  const reference = clip?.reference ?? (clip?.userCorrected ? clip.text ?? null : null)
 
   async function runAll() {
     if (!clip || running) return
@@ -66,7 +86,7 @@ export default function CompareScreen() {
   function pick(r: Recording) {
     setClip(r)
     setPicking(false)
-    setStatus({})
+    setStatus(savedRun(r))
   }
 
   return (
@@ -76,7 +96,6 @@ export default function CompareScreen() {
         {!clip ? (
           <Card style={{ gap: 10 }}>
             <Txt variant="semibold">No transcribed clips yet</Txt>
-            <Txt variant="caption">Record a job first, then compare the models on it.</Txt>
             <Button label="Record" onPress={() => router.replace('/recording')} />
           </Card>
         ) : (
@@ -91,10 +110,10 @@ export default function CompareScreen() {
                 <Txt variant="semibold" numberOfLines={1}>{recordingLabel(clip)} · {formatDuration(clip.durationMs)}</Txt>
                 <Txt variant="caption">
                   {clip.noiseLevel ? `Noise: ${clip.noiseLevel} · ` : ''}
-                  {reference ? 'scored against your corrected transcript' : 'not corrected — no score'}
+                  {reference ? (clip.reference ? 'Scored against reference' : 'Scored against your fixes') : 'No reference, not scored'}
                 </Txt>
               </View>
-              {!running && <ChevronDown size={22} color={color.ink} />}
+              {!running && <ChevronDown size={22} color={color.muted} />}
             </Pressable>
 
             {picking && (
@@ -102,7 +121,7 @@ export default function CompareScreen() {
                 {clips.map((r) => (
                   <Pressable key={r.id} accessibilityRole="button" onPress={() => pick(r)} style={styles.pickRow}>
                     <Txt variant={r.id === clip.id ? 'semibold' : 'body'} numberOfLines={1} style={{ flex: 1 }}>{recordingLabel(r)}</Txt>
-                    <Txt variant="caption">{r.userCorrected ? 'corrected · ' : ''}{formatDuration(r.durationMs)}</Txt>
+                    <Txt variant="caption">{formatDuration(r.durationMs)}</Txt>
                   </Pressable>
                 ))}
               </Card>
@@ -112,12 +131,11 @@ export default function CompareScreen() {
 
             <Button
               big
-              label={running ? 'Running…' : `Run ${ready.length === 1 ? 'the model' : `all ${ready.length} models`}`}
+              label={running ? 'Running…' : `Run ${ready.length} model${ready.length === 1 ? '' : 's'}`}
               icon={running ? undefined : Play}
               disabled={running || !ready.length}
               onPress={runAll}
             />
-            {running && <Txt variant="caption">Models run one at a time. The big model can take a few minutes.</Txt>}
 
             {models.map((m) =>
               isReady(m.id) ? (
@@ -125,14 +143,12 @@ export default function CompareScreen() {
               ) : (
                 <Card key={m.id} style={styles.dashed}>
                   <Txt variant="semibold">{m.name}</Txt>
-                  <Txt variant="caption">Download to compare</Txt>
+                  <Txt variant="caption">Not downloaded</Txt>
                 </Card>
               ),
             )}
 
-            {reference && (
-              <Txt variant="caption">Struck-through = differs from your corrected transcript · highlighted = workshop term</Txt>
-            )}
+            {reference && <Txt variant="caption">Struck through: differs from the reference</Txt>}
           </>
         )}
       </ScrollView>
@@ -142,13 +158,14 @@ export default function CompareScreen() {
 
 function ModelCard({ name, status, reference }: { name: string; status?: Status; reference: string | null }) {
   const done = status?.state === 'done' ? status.run : null
+  const saved = status?.state === 'done' && status.saved
   const diff = done && reference !== null ? wordDiff(reference, done.text) : null
 
   return (
     <Card style={{ gap: 8 }}>
       <View style={styles.cardHead}>
         <Txt variant="semibold" style={{ flex: 1 }}>{name}</Txt>
-        {done && <Txt variant="caption">{(done.transcribeMs / 1000).toFixed(1)} s</Txt>}
+        {done && <Txt variant="caption">{saved ? 'saved · ' : ''}{formatSeconds(done.transcribeMs)}{saved ? '' : ` · load ${formatSeconds(done.loadMs)}`}</Txt>}
         {diff && <Txt variant="semibold" style={styles.score}>{Math.round(diff.wer * 100)}% WER</Txt>}
       </View>
 
@@ -156,7 +173,7 @@ function ModelCard({ name, status, reference }: { name: string; status?: Status;
       {status?.state === 'waiting' && <Txt variant="caption">Waiting…</Txt>}
       {status?.state === 'running' && (
         <View style={styles.cardHead}>
-          <ActivityIndicator color={color.ink} />
+          <ActivityIndicator color={color.accent} />
           <Txt variant="caption">Transcribing… {Math.round(status.pct)}%</Txt>
         </View>
       )}

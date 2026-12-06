@@ -1,6 +1,7 @@
 # Thalia
 
-Kannada–English mechanic speech → transcript → job card, fully on-device.
+Kannada–English mechanic speech → transcript, fully on-device, with inference stats and demo clips to
+try the models on. (The job card feature was removed in Dec 2026.)
 RVCE CSE project. Start with [`CLAUDE.md`](CLAUDE.md) and the docs in [`docs/`](docs/).
 
 ## Setup
@@ -28,9 +29,10 @@ npx expo run:android
 
 | Path | What |
 |---|---|
-| `app/` | Expo Router screens (tabs: Record · History · Models; stack: recording, transcript, job, compare) |
+| `app/` | Expo Router screens, one stack: home (record + history), models, recording, transcript, compare, demos, benchmark |
 | `src/asr` | `ASREngine` interface, mock engine, whisper.rn engine |
-| `src/nlp` | normalize, findTerms, findUncertain, toAllKannada, buildJobCard — pure + unit-tested |
+| `src/nlp` | normalize, findTerms, findUncertain, toAllKannada — pure + unit-tested |
+| `src/demos` | demo clips: test-set clips with human references; audio from the private HF repo, list in `assets/demos.json` |
 | `src/audio` | PCM collector + resampler, WAV encode/parse/save, noise meter, waveform peaks, shared player |
 | `src/db` | expo-sqlite client, migrations, recordings, corrections |
 | `src/ui` | theme tokens + components |
@@ -55,19 +57,31 @@ npx expo run:android
 - [ ] **M6** app side done (re-transcribe with another model, voice search, stale-model fallback,
   low-storage check); still to do: benchmarks on a 2nd phone, `eval` for the new models, demo script.
 
+## Since M6 (Dec 2026)
+
+- Job card, vehicle picker and the Mixed/ಕನ್ನಡ/English script switch removed. The app is transcription only.
+- Transcript screen shows **How it ran**: model, audio length, transcribe time, speed (× real time), model load.
+- **Demo clips** (Home → Try a demo clip): 12 test-set clips (5 channels, unseen speakers, 8–20 s), downloaded
+  from the private HF repo on first use. Their transcript screen and Compare score against the human reference
+  (WER, CER, terms found).
+- iOS: download progress and file sizes arrive as BigInt; converted in `src/models/progress.ts`.
+
 ## Models
 
-Three GGML models (converted from the trained HF checkpoints with `docs/MODEL_PIPELINE.md`):
+Four GGML models (converted from the trained HF checkpoints with `docs/MODEL_PIPELINE.md`):
 
 | id | File | Size | Notes |
 |---|---|---|---|
 | `small` | `thalia-small-q8_0.bin` | 264 MB | Whisper-small, 235 min — default |
-| `indic` | `thalia-indic-q5_0.bin` | 539 MB | IndicWhisper-Kannada medium, **5-bit**. Most accurate on a Mac; returns empty/garbage intermittently on the Redmi test phone — treat as experimental on Android |
-| `seqkd` | `thalia-seqkd-q8_0.bin` | 264 MB | Whisper-small from `thalia-small-seqkd` (sequence-level distillation from Indic, presumably); closest small model to Indic on our phone clips |
+| `indic` | `thalia-large-q8_0.bin` | 823 MB | Thalia Large (IndicWhisper-Kannada medium, fine-tuned), 8-bit. Most accurate. The earlier 5-bit build returned empty/garbage intermittently on the Redmi; the 8-bit build is untested there |
+| `large16` | `thalia-large-f16.bin` | 1.53 GB | Thalia Large unquantized (16-bit), to measure what 8-bit costs. Needs about 6 GB+ of phone RAM; untested on a phone |
+| `seqkd` | `thalia-seqkd-q8_0.bin` | 264 MB | Whisper-small from `thalia-small-seqkd` (sequence-level distillation from Thalia Large: trained on human labels plus Large's transcripts); closest small model to Large on our phone clips |
 
 `small60` was dropped from the app (weakest); the 60/120/180/235-min small checkpoints remain useful for the
 report's learning curve. `thalia-large-int8` is CTranslate2 (faster-whisper) format and can't run in whisper.cpp.
-Until the models are hosted, copy one to a USB-connected phone with
+Models are hosted in the private Hugging Face repo `ranjithrd/thalia`; the app downloads them with the
+read-only token in `EXPO_PUBLIC_HF_TOKEN` (`.env.local`; for EAS builds, an EAS environment variable).
+To skip the download on a USB-connected Android phone:
 `scripts/push-model.sh models/ggml/thalia-small-q8_0.bin`.
 
 **Native patch:** `patches/whisper.rn+0.7.4.patch` (applied on `npm install` via patch-package) strips

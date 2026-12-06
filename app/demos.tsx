@@ -1,0 +1,109 @@
+import { router, useFocusEffect } from 'expo-router'
+import { ArrowRight, Play } from 'lucide-react-native'
+import { useCallback, useState } from 'react'
+import { Alert, ScrollView, StyleSheet, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+
+import { engineKind } from '@/asr'
+import { getDemoRecording, type Recording } from '@/db/recordings'
+import { addDemo, demos, type Demo } from '@/demos'
+import { modelById } from '@/models/manifest'
+import { useModels } from '@/models/store'
+import { findTerms, lexicon, uniqueTerms } from '@/nlp'
+import { transcribeRecording } from '@/state/transcribe'
+import { useSettings } from '@/state/useSettings'
+import { Button, Card, ChipRow, Header, Txt, Waveform } from '@/ui/components'
+import { modelLabel } from '@/ui/components/RecordingRow'
+import { formatDuration, formatSeconds, formatSpeed } from '@/ui/format'
+import { space } from '@/ui/theme'
+
+type Busy = { id: string; stage: string }
+
+/** Real workshop clips from the test set, with human references, to try the models on. */
+export default function DemosScreen() {
+  const { activeModelId } = useSettings()
+  const model = modelById(activeModelId)
+  const { installed } = useModels()
+  const ready = engineKind === 'mock' || (model ? installed[model.id] : false)
+  const [added, setAdded] = useState<Record<string, Recording | null>>({})
+  const [busy, setBusy] = useState<Busy | null>(null)
+
+  const load = useCallback(() => {
+    Promise.all(demos.map(async (d) => [d.id, await getDemoRecording(d.id)] as const)).then((rs) => setAdded(Object.fromEntries(rs)))
+  }, [])
+  useFocusEffect(load)
+
+  async function run(d: Demo) {
+    if (busy) return
+    if (!ready) {
+      Alert.alert(`Download ${model?.name ?? 'a model'} first`, undefined, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Go to Models', onPress: () => router.navigate('/models') },
+      ])
+      return
+    }
+    try {
+      setBusy({ id: d.id, stage: 'Downloading…' })
+      const id = await addDemo(d, (p) => setBusy({ id: d.id, stage: `Downloading… ${Math.round(p * 100)}%` }))
+      setBusy({ id: d.id, stage: 'Transcribing…' })
+      await transcribeRecording(id, (pct) => setBusy({ id: d.id, stage: `Transcribing… ${Math.round(pct)}%` }))
+      router.push(`/transcript/${id}`)
+    } catch (e) {
+      Alert.alert('Demo failed', e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(null)
+      load()
+    }
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+      <Header title="Demo clips" />
+      <ScrollView contentContainerStyle={styles.page}>
+        <Txt variant="caption">Test-set clips with human transcripts. Speakers unseen in training.</Txt>
+        {demos.map((d) => {
+          const rec = added[d.id]
+          const terms = uniqueTerms(findTerms(d.reference, lexicon)).map((t) => t.term).slice(0, 5)
+          const mine = busy?.id === d.id
+          return (
+            <Card key={d.id} style={{ gap: 10 }}>
+              <View style={{ gap: 2 }}>
+                <Txt variant="semibold">{d.title}</Txt>
+                <Txt variant="caption">
+                  {formatDuration(d.durationMs)} · {d.noise} noise
+                </Txt>
+              </View>
+              <Waveform peaks={d.waveform} height={28} />
+              <Txt variant="body" numberOfLines={2} style={{ fontSize: 14 }}>{d.reference}</Txt>
+              {terms.length > 0 && <ChipRow labels={terms} />}
+              {rec?.modelId && rec.transcribeMs ? (
+                <Txt variant="caption">
+                  Last run: {modelLabel(rec.modelId)} · {formatSeconds(rec.transcribeMs)} · {formatSpeed(rec.durationMs, rec.transcribeMs)} real time
+                </Txt>
+              ) : null}
+              <View style={styles.row}>
+                <Button
+                  label={mine ? busy!.stage : 'Transcribe'}
+                  icon={mine ? undefined : Play}
+                  loading={mine}
+                  disabled={!!busy}
+                  onPress={() => run(d)}
+                  style={{ flex: 1 }}
+                />
+                {rec?.text ? (
+                  <Button label="Open" kind="secondary" iconRight={ArrowRight} disabled={!!busy} onPress={() => router.push(`/transcript/${rec.id}`)} />
+                ) : null}
+              </View>
+            </Card>
+          )
+        })}
+        <Txt variant="caption">Audio from YouTube channels, for research evaluation only.</Txt>
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  page: { paddingHorizontal: space.screen, paddingBottom: 24, gap: space.gapL },
+  row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+})

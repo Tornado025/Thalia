@@ -15,4 +15,11 @@ export function dayLabel(t: number, now = Date.now()): string {
   return new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' })
 }
 
-export const VEHICLE_LABEL = { bike: 'Bike', scooter: 'Scooter', car: 'Car' } as const
+
+/** Seconds with one decimal: 2.4 s. */
+export const formatSeconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
+
+/** Speed relative to real time (audio length ÷ transcribe time): "6.2×", or null without a timing. */
+export function formatSpeed(audioMs: number, transcribeMs: number | null): string | null {
+  return transcribeMs && transcribeMs > 0 ? `${(audioMs / transcribeMs).toFixed(1)}×` : null
+}

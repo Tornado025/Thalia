@@ -85,8 +85,7 @@ export default function BenchmarkScreen() {
       <Header title="Benchmark" />
       <ScrollView contentContainerStyle={styles.page}>
         <Txt variant="caption">
-          {device} · engine: {engineKind} · {ready.length} model{ready.length === 1 ? '' : 's'} ready.
-          Runs every model on your latest clips, loading each model cold.
+          {device} · {engineKind} · {ready.length} model{ready.length === 1 ? '' : 's'}
         </Txt>
 
         <View style={{ gap: 6 }}>
@@ -111,7 +110,6 @@ export default function BenchmarkScreen() {
                 {mine.length} run{mine.length === 1 ? '' : 's'} · load {(avg(mine.map((r) => r.loadMs)) / 1000).toFixed(1)} s ·
                 RTF {avg(mine.map((r) => r.rtf)).toFixed(2)}
               </Txt>
-              <Txt variant="caption">RTF = transcribe time ÷ audio length. Below 1 is faster than real time.</Txt>
             </Card>
           )
         })}
@@ -120,7 +118,7 @@ export default function BenchmarkScreen() {
           <Button label="Export CSV" kind="dark" icon={Download} disabled={!rows.length || !!progress} onPress={exportCsv} style={{ flex: 1 }} />
           <Button label="Clear" kind="secondary" icon={Trash2} disabled={!rows.length || !!progress} onPress={clear} style={{ flex: 1 }} />
         </View>
-        <Txt variant="caption">{rows.length} result{rows.length === 1 ? '' : 's'} stored on this phone.</Txt>
+        <Txt variant="caption">{rows.length} result{rows.length === 1 ? '' : 's'}</Txt>
       </ScrollView>
     </SafeAreaView>
   )

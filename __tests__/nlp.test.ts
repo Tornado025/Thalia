@@ -1,6 +1,5 @@
 import { PILOT_RAW, pilotWords } from '../src/asr/mockEngine'
 import {
-  buildJobCard,
   buildPrompt,
   editDistance,
   findTerms,
@@ -8,7 +7,6 @@ import {
   lexicon,
   normalize,
   normalizeWords,
-  splitSentences,
   splitToken,
   toAllKannada,
   type Lexicon,
@@ -117,31 +115,7 @@ describe('toAllKannada', () => {
   })
 })
 
-describe('buildJobCard', () => {
-  it('builds a card from the pilot transcript', () => {
-    const card = buildJobCard(PILOT_FIXED, findTerms(PILOT_FIXED, lexicon), { type: 'bike', name: 'Bajaj NS200' })
-    expect(card.parts.map((p) => p.name)).toEqual(['drain bolt', 'coolant'])
-    expect(card.complaint).toBe('ಕೆಲವೊಂದು time ಈ hole block ಆಗಿರುತ್ತೆ.')
-    expect(card.diagnosis).toBe(card.complaint)
-    expect(card.work.map((w) => w.text)).toEqual([
-      'ಇವಾಗ ನೋಡಿ ಇಲ್ಲಿ drain bolt ತೆಗೆದು ಬರಲಿಲ್ಲ coolant.',
-      'ಇದು coolant ಎಳ್ಕೊಳೋಕೆ air out ಆಗ್ಬೇಕು.',
-    ])
-    expect(card.work.every((w) => !w.done)).toBe(true)
-    expect(card.vehicle).toMatchObject({ type: 'bike', name: 'Bajaj NS200', service: 'Drain bolt service' })
-  })
-
-  it('falls back to the first sentence when there is no fault term', () => {
-    const card = buildJobCard('silencer change ಮಾಡಿ. ಆಮೇಲೆ ನೋಡೋಣ.', [], { type: 'car' })
-    expect(card.complaint).toBe('silencer change ಮಾಡಿ.')
-    expect(card.diagnosis).toBe('')
-  })
-})
-
 describe('helpers', () => {
-  it('splits sentences', () => {
-    expect(splitSentences('a. b? c')).toEqual(['a.', 'b?', 'c'])
-  })
   it('computes edit distance', () => {
     expect(editDistance('black', 'block')).toBe(1)
     expect(editDistance('', 'abc')).toBe(3)

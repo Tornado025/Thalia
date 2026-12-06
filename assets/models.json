@@ -4,7 +4,7 @@
     "name": "Thalia Small",
     "base": "Whisper small · fine-tuned on 235 min",
     "file": "thalia-small-q8_0.bin",
-    "url": "<FILL>",
+    "url": "https://huggingface.co/ranjithrd/thalia/resolve/main/thalia-small-q8_0.bin",
     "sha256": "e23105f46ef9116a099ec9fef32fbefb04a0cc85369d77b0eda646cf39a4e00f",
     "sizeBytes": 264464624,
     "minRamGB": 3,
@@ -17,34 +17,50 @@
   },
   {
     "id": "indic",
-    "name": "Thalia Indic",
-    "base": "IndicWhisper-Kannada (medium) · fine-tuned · 5-bit",
-    "file": "thalia-indic-q5_0.bin",
-    "url": "<FILL>",
-    "sha256": "81d9452aef600f7df58611d4e7bc5cb2846c3f417314c7c29c4feed196ac715c",
-    "sizeBytes": 539212484,
-    "minRamGB": 3,
+    "name": "Thalia Large",
+    "base": "IndicWhisper-Kannada (medium) · fine-tuned · 8-bit",
+    "file": "thalia-large-q8_0.bin",
+    "url": "https://huggingface.co/ranjithrd/thalia/resolve/main/thalia-large-q8_0.bin",
+    "sha256": "496668b9a5f7f3c9369a8cd13b004db7785c5b5d2b7a3ab4fcd9f3609b65c45e",
+    "sizeBytes": 823369796,
+    "minRamGB": 4,
     "default": false,
     "eval": {
-      "wer": null,
-      "cer": null,
-      "jta": null
+      "wer": 30.5,
+      "cer": 14.4,
+      "jta": 82.7
+    }
+  },
+  {
+    "id": "large16",
+    "name": "Thalia Large 16-bit",
+    "base": "IndicWhisper-Kannada (medium) · fine-tuned · 16-bit, unquantized",
+    "file": "thalia-large-f16.bin",
+    "url": "https://huggingface.co/ranjithrd/thalia/resolve/main/thalia-large-f16.bin",
+    "sha256": "0aeb537fd89fb29e7a4ca92b191a0925ee3675b5242315dd51f24c2766f58171",
+    "sizeBytes": 1533763076,
+    "minRamGB": 6,
+    "default": false,
+    "eval": {
+      "wer": 30.5,
+      "cer": 14.4,
+      "jta": 82.7
     }
   },
   {
     "id": "seqkd",
     "name": "Thalia Small KD",
-    "base": "Whisper small · distilled from Indic",
+    "base": "Whisper small · distilled from Thalia Large",
     "file": "thalia-seqkd-q8_0.bin",
-    "url": "<FILL>",
+    "url": "https://huggingface.co/ranjithrd/thalia/resolve/main/thalia-seqkd-q8_0.bin",
     "sha256": "fb2ac48007a3a6d7281c3fdc22d2a2d69cf025018f8ef32d1afb104ce6141ac2",
     "sizeBytes": 264464624,
     "minRamGB": 3,
     "default": false,
     "eval": {
-      "wer": null,
-      "cer": null,
-      "jta": null
+      "wer": 41.1,
+      "cer": 18.5,
+      "jta": 77.4
     }
   }
 ]

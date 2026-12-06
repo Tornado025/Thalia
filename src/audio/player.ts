@@ -1,4 +1,4 @@
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio'
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio'
 import { create } from 'zustand'
 
 type Playback = {
@@ -38,6 +38,9 @@ export const usePlayback = create<Playback>()((set, get) => {
     durationSec: 0,
     toggle(id, uri) {
       const p = ensurePlayer()
+      // After recording, iOS stays in play-and-record mode, which routes audio to the quiet
+      // earpiece; and without playsInSilentMode the ring/silent switch mutes playback.
+      setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {})
       if (get().id !== id) {
         p.replace({ uri })
         set({ id, positionSec: 0, durationSec: 0 })
