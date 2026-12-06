@@ -59,8 +59,12 @@ export interface ASREngine {
 ```
 - `mockEngine` returns the pilot sentence below (with its real errors and one low-`p` word)
   after ~1.5 s, so the whole UI, normalization and job card can be built without models.
-- `whisperEngine`: `initWhisper({ filePath })`, `ctx.transcribe(wavPath, { language: 'kn',
-  prompt, tokenTimestamps: true, maxThreads: 4, onProgress })`, `ctx.release()`.
+- `whisperEngine`: `initWhisper({ filePath })`; audio is split into pieces of at most 7 s at
+  the quietest 200 ms (`src/audio/chunk.ts`, port of `run_whisper.py --chunk`), and each piece
+  is decoded with `{ language: 'kn', temperature: 0, temperatureInc: 0, noTimestamps: true }`:
+  greedy, no fallback, no timestamp tokens, as in the research runs. whisper.cpp caps a window
+  at 220 text tokens and Kannada runs up to ~28 tokens/s, hence 7 s (the research used 12 s
+  with a 444-token cap). `noTimestamps` comes from `patches/whisper.rn+0.7.4.patch`.
   Map whisper segments/tokens into `words`. If per-token probabilities are available in the
   result, put them in `p`; if not, leave `p` undefined (uncertain.ts has a fallback).
 - `src/asr/index.ts` picks the engine from `process.env.EXPO_PUBLIC_ASR_ENGINE`.

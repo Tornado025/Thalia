@@ -12,10 +12,20 @@ index 10e4aa2..a706407 100644
      try {
        if (isArm64V8a()) {
 diff --git a/node_modules/whisper.rn/cpp/jsi/RNWhisperJSI.cpp b/node_modules/whisper.rn/cpp/jsi/RNWhisperJSI.cpp
-index ac3403e..147caca 100644
+index ac3403e..61473ee 100644
 --- a/node_modules/whisper.rn/cpp/jsi/RNWhisperJSI.cpp
 +++ b/node_modules/whisper.rn/cpp/jsi/RNWhisperJSI.cpp
-@@ -1402,6 +1402,38 @@ TranscribeResultData buildParakeetTranscribeResult(
+@@ -921,6 +921,9 @@ TranscribeConfig createTranscribeConfig(
+ 
+     config.params.no_context = true;
+     config.params.single_segment = false;
++    // Thalia patch: models fine-tuned with <|notimestamps|> must decode without timestamp
++    // tokens; in timestamp mode they emit bad timestamps and whisper.cpp skips audio.
++    config.params.no_timestamps = getBoolProperty(runtime, options, "noTimestamps", false);
+ 
+     if (options.hasProperty(runtime, "onProgress")) {
+         config.onProgress = makeJsiFunction(
+@@ -1402,6 +1405,38 @@ TranscribeResultData buildParakeetTranscribeResult(
      return result;
  }
  
@@ -54,7 +64,7 @@ index ac3403e..147caca 100644
  jsi::Array createSegmentsArray(
      jsi::Runtime &runtime,
      const std::vector<SegmentData> &segments) {
-@@ -1412,7 +1444,7 @@ jsi::Array createSegmentsArray(
+@@ -1412,7 +1447,7 @@ jsi::Array createSegmentsArray(
          item.setProperty(
              runtime,
              "text",
@@ -63,7 +73,7 @@ index ac3403e..147caca 100644
          item.setProperty(runtime, "t0", jsi::Value(segment.t0));
          item.setProperty(runtime, "t1", jsi::Value(segment.t1));
          array.setValueAtIndex(runtime, index, item);
-@@ -1431,7 +1463,7 @@ jsi::Value createTranscribeResultValue(
+@@ -1431,7 +1466,7 @@ jsi::Value createTranscribeResultValue(
      result.setProperty(
          runtime,
          "result",
@@ -72,7 +82,7 @@ index ac3403e..147caca 100644
      result.setProperty(runtime, "segments", createSegmentsArray(runtime, data.segments));
      result.setProperty(runtime, "isAborted", jsi::Value(data.isAborted));
      return result;
-@@ -1446,7 +1478,7 @@ jsi::Value createNewSegmentsValue(
+@@ -1446,7 +1481,7 @@ jsi::Value createNewSegmentsValue(
      result.setProperty(
          runtime,
          "result",
@@ -81,7 +91,7 @@ index ac3403e..147caca 100644
      result.setProperty(runtime, "segments", createSegmentsArray(runtime, data.segments));
      return result;
  }
-@@ -2179,7 +2211,7 @@ void installJSIBindings(
+@@ -2179,7 +2214,7 @@ void installJSIBindings(
  
                      std::string result = rnwhisper::bench(holder->context, maxThreads);
                      return [result](jsi::Runtime &rt) {
