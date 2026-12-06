@@ -6,8 +6,6 @@ import { defaultModel, modelById } from '../models/manifest'
 
 type Settings = {
   activeModelId: string
-  /** Glossary prompt on/off — the report's ablation switch. */
-  boostWorkshopWords: boolean
   /** Opt-in: corrected clips go to the training queue. */
   saveCorrections: boolean
   set: (patch: Partial<Omit<Settings, 'set'>>) => void
@@ -17,7 +15,6 @@ export const useSettings = create<Settings>()(
   persist(
     (set) => ({
       activeModelId: defaultModel.id,
-      boostWorkshopWords: true,
       saveCorrections: true,
       set: (patch) => set(patch),
     }),

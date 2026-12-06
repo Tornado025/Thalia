@@ -12,7 +12,7 @@ import { models, modelById, type ModelInfo } from '@/models/manifest'
 import { useModels } from '@/models/store'
 import { transcribeRecording } from '@/state/transcribe'
 import { useSettings } from '@/state/useSettings'
-import { Button, ChoiceSheet, DictateButton, RecordingRow, Txt, recordingLabel, type Choice } from '@/ui/components'
+import { Button, ChoiceSheet, RecordingRow, Txt, recordingLabel, type Choice } from '@/ui/components'
 import { dayLabel } from '@/ui/format'
 import { color, font, radius, size, space, touch } from '@/ui/theme'
 
@@ -173,7 +173,6 @@ export default function HomeScreen() {
             autoCorrect={false}
             accessibilityLabel="Search recordings"
           />
-          <DictateButton compact label="search" onText={(t) => setQuery(t.replace(/[.,!?]+$/, ''))} />
         </View>
       )}
     </View>
@@ -235,7 +234,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border,
   },
   search: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touch.min, paddingLeft: 12, paddingRight: 4,
+    flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touch.min, paddingHorizontal: 12,
     borderRadius: radius.input, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border,
   },
   searchInput: { flex: 1, fontFamily: font.body, fontSize: size.body, color: color.ink, paddingVertical: 10 },

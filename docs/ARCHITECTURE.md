@@ -64,8 +64,11 @@ export interface ASREngine {
   Map whisper segments/tokens into `words`. If per-token probabilities are available in the
   result, put them in `p`; if not, leave `p` undefined (uncertain.ts has a fallback).
 - `src/asr/index.ts` picks the engine from `process.env.EXPO_PUBLIC_ASR_ENGINE`.
-- Prompt = comma-joined lexicon terms (Latin forms), truncated to ~200 tokens. Settings
-  toggle "Boost workshop words" can turn it off (useful for the report's ablation).
+- No prompt (Dec 2026). The fine-tuned models were trained and scored without one, and the
+  lexicon prompt made them recite part names that weren't spoken. `buildPrompt` stays in
+  `src/nlp` but is unused.
+- Audio paths are stored relative to the documents dir (`src/audio/docPath.ts`): iOS changes
+  the app container path on reinstall, which broke absolute paths saved in SQLite.
 
 ## 4. Audio
 - Recording format: **16 kHz, mono, 16-bit PCM**, written as a WAV file in

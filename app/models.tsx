@@ -2,7 +2,7 @@ import Constants from 'expo-constants'
 import { router, useFocusEffect } from 'expo-router'
 import { ArrowRight, CheckCircle2, Download, Trash2, X } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native'
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { engineKind } from '@/asr'
@@ -73,7 +73,7 @@ function StatusLine({ icon: Icon, text }: { icon: typeof Download; text: string 
 }
 
 export default function ModelsScreen() {
-  const { activeModelId, boostWorkshopWords, set } = useSettings()
+  const { activeModelId, set } = useSettings()
   const { installed, refresh } = useModels()
   const [queued, setQueued] = useState(0)
   const [exporting, setExporting] = useState(false)
@@ -147,18 +147,6 @@ export default function ModelsScreen() {
           <Button label={exporting ? 'Exporting…' : 'Export'} kind="dark" disabled={!queued || exporting} onPress={exportQueue} />
         </Card>
 
-        <Card style={styles.queue}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Txt variant="semibold">Boost part names</Txt>
-          </View>
-          <Switch
-            value={boostWorkshopWords}
-            onValueChange={(v) => set({ boostWorkshopWords: v })}
-            trackColor={{ true: color.accent, false: color.borderStrong }}
-            thumbColor={color.ink}
-            accessibilityLabel="Boost part names"
-          />
-        </Card>
 
         {/* Long-press opens the hidden Benchmark dev screen. */}
         <Pressable onLongPress={() => router.push('/benchmark')} delayLongPress={600} style={{ minHeight: touch.min, justifyContent: 'center' }}>

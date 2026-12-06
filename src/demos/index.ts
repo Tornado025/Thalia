@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system'
 
 import { newId } from '../db/client'
-import { getDemoRecording, insertRecording } from '../db/recordings'
+import { getDemoRecording, insertRecording, updateRecording } from '../db/recordings'
 import type { NoiseLevel } from '../audio/noise'
 import { authHeaders } from '../models/hf'
 import { downloadFraction } from '../models/progress'
@@ -59,12 +59,14 @@ export async function addDemo(d: Demo, onProgress?: (p: number) => void): Promis
   const existing = await getDemoRecording(d.id)
   if (existing && new File(existing.wavPath).exists) return existing.id
   const file = await download(d, onProgress)
-  const id = existing?.id ?? newId()
-  if (!existing) {
-    await insertRecording({
-      id, title: d.title, wavPath: file.uri, durationMs: d.durationMs, noiseLevel: d.noise,
-      waveform: d.waveform, reference: d.reference, demoId: d.id,
-    })
+  if (existing) {
+    await updateRecording(existing.id, { wavPath: file.uri })
+    return existing.id
   }
+  const id = newId()
+  await insertRecording({
+    id, title: d.title, wavPath: file.uri, durationMs: d.durationMs, noiseLevel: d.noise,
+    waveform: d.waveform, reference: d.reference, demoId: d.id,
+  })
   return id
 }

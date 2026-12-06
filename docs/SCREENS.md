@@ -31,7 +31,7 @@ Models, Demo clips, Compare; Benchmark (long-press the version line on Models).
 - 140 px yellow mic button with two soft rings → Recording; "Tap to record". If the active
   model isn't downloaded: "Download a model" instead.
 - "Demo clips" row → Demo clips.
-- History below: search (with dictate), recordings grouped by day. Each row: play, title,
+- History below: search, recordings grouped by day. Each row: play, title,
   time · length, two-line transcript, and a stats line (model · transcribe time · speed ×
   real time). Long-press: Re-transcribe / Delete.
 

@@ -1,6 +1,7 @@
 import { File } from 'expo-file-system'
 
 import type { NoiseLevel } from '../audio/noise'
+import { resolveAudioPath, storedAudioPath } from '../audio/paths'
 import type { NWord, TermSpan } from '../nlp'
 import { getDb } from './client'
 
@@ -44,7 +45,7 @@ function fromRow(r: Row): Recording {
     id: r.id,
     createdAt: r.created_at,
     title: r.title,
-    wavPath: r.wav_path,
+    wavPath: resolveAudioPath(r.wav_path),
     durationMs: r.duration_ms,
     noiseLevel: r.noise_level as NoiseLevel | null,
     waveform: parse(r.waveform_json, []),
@@ -74,6 +75,7 @@ const JSON_FIELDS = new Set<keyof Recording>(['waveform', 'words', 'terms'])
 function toDb(key: keyof Recording, value: unknown): string | number | null {
   if (value === undefined || value === null) return null
   if (JSON_FIELDS.has(key)) return JSON.stringify(value)
+  if (key === 'wavPath') return storedAudioPath(value as string)
   if (typeof value === 'boolean') return value ? 1 : 0
   return value as string | number
 }

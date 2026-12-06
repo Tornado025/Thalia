@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { engineKind } from '@/asr'
 import { wordDiff } from '@/bench/diff'
 import { runModel, type ModelRun } from '@/bench/runner'
+import { findTerms, lexicon, normalizeWords } from '@/nlp'
 import { listRecordings, type Recording } from '@/db/recordings'
 import { models } from '@/models/manifest'
 import { useModels } from '@/models/store'
@@ -15,7 +16,23 @@ import { recordingLabel } from '@/ui/components/RecordingRow'
 import { formatDuration, formatSeconds } from '@/ui/format'
 import { color, font, radius, size, space, touch } from '@/ui/theme'
 
-type Status = { state: 'waiting' } | { state: 'running'; pct: number } | { state: 'done'; run: ModelRun } | { state: 'error'; message: string }
+type Status =
+  | { state: 'waiting' }
+  | { state: 'running'; pct: number }
+  | { state: 'done'; run: ModelRun; saved?: boolean }
+  | { state: 'error'; message: string }
+
+/** The clip's existing transcript as a finished run for the model that made it (raw model output). */
+function savedRun(r: Recording): Record<string, Status> {
+  if (!r.modelId || !r.rawText || r.transcribeMs === null) return {}
+  const modelId = r.modelId.replace(/^mock:/, '')
+  const norm = normalizeWords([{ text: r.rawText }], lexicon)
+  const run: ModelRun = {
+    modelId, loadMs: r.loadMs ?? 0, transcribeMs: r.transcribeMs, rawText: r.rawText,
+    text: norm.text, words: norm.words, terms: findTerms(norm.words, lexicon),
+  }
+  return { [modelId]: { state: 'done', run, saved: true } }
+}
 
 /** Run one clip through every installed model, one at a time, releasing between runs. */
 export default function CompareScreen() {
@@ -31,8 +48,10 @@ export default function CompareScreen() {
   useEffect(() => {
     listRecordings('', 30).then((rs) => {
       const withText = rs.filter((r) => r.text?.trim())
+      const first = withText.find((r) => r.id === params.clip) ?? withText[0] ?? null
       setClips(withText)
-      setClip(withText.find((r) => r.id === params.clip) ?? withText[0] ?? null)
+      setClip(first)
+      setStatus(first ? savedRun(first) : {})
     })
     return () => {
       cancelled.current = true
@@ -67,7 +86,7 @@ export default function CompareScreen() {
   function pick(r: Recording) {
     setClip(r)
     setPicking(false)
-    setStatus({})
+    setStatus(savedRun(r))
   }
 
   return (
@@ -139,13 +158,14 @@ export default function CompareScreen() {
 
 function ModelCard({ name, status, reference }: { name: string; status?: Status; reference: string | null }) {
   const done = status?.state === 'done' ? status.run : null
+  const saved = status?.state === 'done' && status.saved
   const diff = done && reference !== null ? wordDiff(reference, done.text) : null
 
   return (
     <Card style={{ gap: 8 }}>
       <View style={styles.cardHead}>
         <Txt variant="semibold" style={{ flex: 1 }}>{name}</Txt>
-        {done && <Txt variant="caption">{formatSeconds(done.transcribeMs)} · load {formatSeconds(done.loadMs)}</Txt>}
+        {done && <Txt variant="caption">{saved ? 'saved · ' : ''}{formatSeconds(done.transcribeMs)}{saved ? '' : ` · load ${formatSeconds(done.loadMs)}`}</Txt>}
         {diff && <Txt variant="semibold" style={styles.score}>{Math.round(diff.wer * 100)}% WER</Txt>}
       </View>
 
