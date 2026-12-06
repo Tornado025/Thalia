@@ -59,14 +59,13 @@ export interface ASREngine {
 ```
 - `mockEngine` returns the pilot sentence below (with its real errors and one low-`p` word)
   after ~1.5 s, so the whole UI, normalization and job card can be built without models.
-- `whisperEngine`: `initWhisper({ filePath })`; audio is split into pieces of at most 7 s at
-  the quietest 200 ms (`src/audio/chunk.ts`, port of `run_whisper.py --chunk`), and each piece
-  is decoded with `{ language: 'kn', temperature: 0, temperatureInc: 0, noTimestamps: true }`:
-  greedy, no fallback, no timestamp tokens, as in the research runs. whisper.cpp caps a window
-  at 220 text tokens and Kannada runs up to ~28 tokens/s, hence 7 s (the research used 12 s
-  with a 444-token cap). `noTimestamps` comes from `patches/whisper.rn+0.7.4.patch`.
-  Map whisper segments/tokens into `words`. If per-token probabilities are available in the
-  result, put them in `p`; if not, leave `p` undefined (uncertain.ts has a fallback).
+- `whisperEngine`: the report's decoding, unchanged (`run_whisper.py --decoding beam5 --chunk 12`).
+  Audio over 12 s is split at the quietest 200 ms in the middle 40%, recursively
+  (`src/audio/chunk.ts`); each piece is decoded with `{ language: 'kn', beamSize: 5,
+  temperature: 0, temperatureInc: 0, noTimestamps: true }` and up to 444 new tokens; texts are
+  joined with a space. `noTimestamps` and the 444 cap (upstream: 220) come from
+  `patches/whisper.rn+0.7.4.patch`; iOS compiles whisper.cpp from source for it
+  (`plugins/withWhisperFromSource.js`), Android always does.
 - `src/asr/index.ts` picks the engine from `process.env.EXPO_PUBLIC_ASR_ENGINE`.
 - No prompt (Dec 2026). The fine-tuned models were trained and scored without one, and the
   lexicon prompt made them recite part names that weren't spoken. `buildPrompt` stays in

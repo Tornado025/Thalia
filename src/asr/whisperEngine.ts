@@ -9,6 +9,8 @@ import { segmentsToWords } from './segments'
 import type { ASREngine, ASRResult, TranscribeOptions, Word } from './types'
 
 const MAX_THREADS = 4
+/** Every score in models.json is the beam-5 run (thalia-*-beam5 in results/summary_test.md). */
+const BEAM_SIZE = 5
 
 const round = (x: number) => Math.round(x * 100) / 100
 
@@ -59,10 +61,11 @@ export function createWhisperEngine(): ASREngine {
             language: opts.language,
             prompt: opts.prompt,
             maxThreads: MAX_THREADS,
-            // Decode like the research runs (run_whisper.py): greedy, no temperature fallback,
-            // no timestamp tokens. The fine-tunes were trained with <|notimestamps|>; in timestamp
-            // mode they emit bad timestamps and whisper.cpp skips audio. noTimestamps needs
-            // patches/whisper.rn+0.7.4.patch.
+            // The report's decoding (run_whisper.py --decoding beam5 --chunk 12): beam 5, no
+            // temperature fallback, no timestamp tokens, up to 444 new tokens per piece. noTimestamps
+            // and the 444 cap come from patches/whisper.rn+0.7.4.patch (iOS builds whisper.cpp from
+            // source for it: plugins/withWhisperFromSource.js).
+            beamSize: BEAM_SIZE,
             temperature: 0,
             temperatureInc: 0,
             noTimestamps: true,

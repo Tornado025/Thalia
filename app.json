@@ -40,7 +40,8 @@
       ],
       "expo-sharing",
       "expo-asset",
-      "./plugins/withGradleHeap"
+      "./plugins/withGradleHeap",
+      "./plugins/withWhisperFromSource"
     ],
     "experiments": {
       "typedRoutes": true,

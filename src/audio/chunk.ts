@@ -1,12 +1,7 @@
 import { SAMPLE_RATE } from './wav'
 
-/**
- * Longest piece the decoder sees, in seconds. whisper.cpp decodes at most 220 text tokens per
- * window (n_text_ctx/2 - 4, fixed in the prebuilt library), and Kannada references run up to
- * ~28 tokens/s (99th percentile on the test set), so a 12 s piece can be cut off mid-sentence.
- * 7 s × ~30 tokens/s stays under the cap. (The research decoder allowed 444 tokens and used 12 s.)
- */
-export const MAX_PIECE_S = 7
+/** Longest piece the decoder sees, in seconds: `run_whisper.py --chunk 12`, as in the report. */
+export const MAX_PIECE_S = 12
 
 /**
  * Split audio into [start, end) sample ranges of at most `maxSamples`, each cut at the quietest

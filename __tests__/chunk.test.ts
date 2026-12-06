@@ -11,14 +11,14 @@ function clip(seconds: number, gaps: number[] = []) {
 
 describe('splitRanges', () => {
   it('keeps short clips whole', () => {
-    expect(splitRanges(clip(5))).toEqual([[0, 5 * SAMPLE_RATE]])
+    expect(splitRanges(clip(12))).toEqual([[0, 12 * SAMPLE_RATE]])
   })
 
   it('cuts in the silent gap and covers every sample once', () => {
-    const s = clip(12, [5.5])
+    const s = clip(20, [9.5])
     const r = splitRanges(s)
     expect(r).toHaveLength(2)
-    expect(Math.abs(r[0][1] / SAMPLE_RATE - 5.5)).toBeLessThan(0.15)
+    expect(Math.abs(r[0][1] / SAMPLE_RATE - 9.5)).toBeLessThan(0.15)
     expect(r[0][0]).toBe(0)
     expect(r[1][0]).toBe(r[0][1])
     expect(r[1][1]).toBe(s.length)

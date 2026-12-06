@@ -100,3 +100,19 @@ index ac3403e..61473ee 100644
                      };
                  }, contextId);
              } catch (...) {
+diff --git a/node_modules/whisper.rn/cpp/whisper.cpp b/node_modules/whisper.rn/cpp/whisper.cpp
+index 46bec1f..5fe8771 100644
+--- a/node_modules/whisper.rn/cpp/whisper.cpp
++++ b/node_modules/whisper.rn/cpp/whisper.cpp
+@@ -7311,7 +7311,10 @@ int whisper_full_with_state(
+                 }
+             }
+ 
+-            for (int i = 0, n_max = whisper_n_text_ctx(ctx)/2 - 4; i < n_max; ++i) {
++            // Thalia patch: allow the full decoder window (448 - 4 start tokens = 444 new tokens),
++            // as in the research decoding (HF generate, max_new_tokens = 444). Upstream stops at
++            // n_text_ctx/2 - 4 = 220, which cuts off Kannada transcripts of 12 s pieces.
++            for (int i = 0, n_max = whisper_n_text_ctx(ctx) - 4; i < n_max; ++i) {
+                 const int64_t t_start_sample_us = wsp_ggml_time_us();
+ 
+                 if (params.strategy == whisper_sampling_strategy::WHISPER_SAMPLING_BEAM_SEARCH) {
