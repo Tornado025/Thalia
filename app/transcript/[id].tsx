@@ -4,23 +4,21 @@ import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { charErrorRate, termRecall, wordDiff } from '@/bench/diff'
 import { addCorrection } from '@/db/corrections'
 import { getRecording, updateRecording, type Recording } from '@/db/recordings'
-import {
-  buildJobCard, findTerms, findUncertain, joinWords, lexicon, toAllKannada, uniqueTerms, type NWord,
-} from '@/nlp'
+import { findTerms, findUncertain, joinWords, lexicon, uniqueTerms, type NWord } from '@/nlp'
 import { useSettings } from '@/state/useSettings'
-import { AudioRow, Button, Card, ChipRow, Header, IconButton, Segmented, TermText, Txt } from '@/ui/components'
+import { AudioRow, Button, Card, ChipRow, Header, IconButton, TermText, Txt } from '@/ui/components'
+import { modelLabel } from '@/ui/components/RecordingRow'
+import { formatDuration, formatSeconds, formatSpeed } from '@/ui/format'
 import { color, font, radius, size, space, touch } from '@/ui/theme'
-
-type View_ = 'mixed' | 'kannada' | 'english'
 
 export default function TranscriptScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { saveCorrections, set } = useSettings()
   const [rec, setRec] = useState<Recording | null>(null)
   const [words, setWords] = useState<NWord[]>([])
-  const [view, setView] = useState<View_>('mixed')
   const [editing, setEditing] = useState<number | null>(null)
   const [draft, setDraft] = useState('')
   const [justFixed, setJustFixed] = useState(false)
@@ -62,51 +60,27 @@ export default function TranscriptScreen() {
     setDraft(words[index].text)
   }
 
-  async function createJobCard() {
-    const text = joinWords(words)
-    // Rebuild the card if the transcript changed, keeping what the user typed in vehicle fields.
-    const jobCard =
-      text === rec!.text && rec!.jobCard
-        ? rec!.jobCard
-        : { ...buildJobCard(text, terms, { type: rec!.vehicleType, name: rec!.vehicleName ?? undefined }), ...(rec!.jobCard ? { vehicle: rec!.jobCard.vehicle } : {}) }
-    await updateRecording(rec!.id, { words, text, terms, jobCard })
-    router.push(`/job/${rec!.id}`)
-  }
-
   const prevWord = (i: number) => (i > 0 ? words[i - 1].text.replace(/[^\p{L}\p{M}\p{N}]+$/u, '') + ' ' : '')
   const editingWord = editing !== null ? words[editing] : null
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
-      <Header title="Review transcript" />
+      <Header title={rec.title ?? (rec.demoId ? 'Demo clip' : 'Transcript')} />
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         <AudioRow id={rec.id} uri={rec.wavPath} durationMs={rec.durationMs} peaks={rec.waveform} />
-        <Segmented
-          options={[
-            { value: 'mixed', label: 'Mixed' },
-            { value: 'kannada', label: 'ಕನ್ನಡ' },
-            { value: 'english', label: 'English', disabled: true },
-          ]}
-          value={view}
-          onChange={setView}
-        />
-
         <Card style={{ paddingVertical: 14 }}>
-          {view === 'mixed' ? (
-            <TermText words={words} terms={terms} uncertain={current ? [current.index] : []} onPressWord={startEdit} />
-          ) : (
-            <Txt variant="body" style={{ fontSize: size.transcript, lineHeight: size.transcript * 1.65 }}>
-              {toAllKannada(words, lexicon).text}
-            </Txt>
-          )}
-          {view === 'mixed' && <Txt variant="caption" style={{ marginTop: 8 }}>Tap any word to correct it</Txt>}
+          <TermText words={words} terms={terms} uncertain={current ? [current.index] : []} onPressWord={startEdit} />
+          <Txt variant="caption" style={{ marginTop: 8 }}>Tap a word to fix it</Txt>
         </Card>
+
+        <RunStats rec={rec} />
+        {rec.reference ? <ReferenceCard reference={rec.reference} hypothesis={joinWords(words)} edited={rec.userCorrected} /> : null}
 
         {editingWord && editing !== null && (
           <Card style={{ gap: 10 }}>
-            <Txt variant="overline">Correct this word</Txt>
+            <Txt variant="overline">Fix word</Txt>
             {editingWord.fixedFrom && (
-              <Txt variant="caption">Auto-fixed — the model heard “{editingWord.fixedFrom}”</Txt>
+              <Txt variant="caption">Model heard “{editingWord.fixedFrom}”</Txt>
             )}
             <TextInput
               value={draft}
@@ -127,7 +101,7 @@ export default function TranscriptScreen() {
 
         {current && editing === null && (
           <View style={styles.unsure}>
-            <Txt variant="semibold" style={{ color: color.uncertainText }}>Not sure about one word — which did you say?</Txt>
+            <Txt variant="semibold" style={{ color: color.uncertainText }}>Which did you say?</Txt>
             <View style={styles.row}>
               {current.candidates.map((c) => (
                 <Pressable
@@ -147,14 +121,14 @@ export default function TranscriptScreen() {
           <View style={styles.fixed}>
             <CheckCircle2 size={18} color={color.successText} />
             <Txt variant="semibold" style={{ color: color.successText, flex: 1 }}>
-              {saveCorrections ? 'Fixed — added to your training queue' : 'Fixed'}
+              {saveCorrections ? 'Fixed · saved for training' : 'Fixed'}
             </Txt>
           </View>
         )}
 
         {terms.length > 0 && (
           <View style={{ gap: 8 }}>
-            <Txt variant="overline">Parts & faults detected</Txt>
+            <Txt variant="overline">Terms</Txt>
             <ChipRow labels={uniqueTerms(terms).map((t) => t.term)} />
           </View>
         )}
@@ -165,18 +139,70 @@ export default function TranscriptScreen() {
           onPress={() => set({ saveCorrections: !saveCorrections })}
           style={styles.check}>
           {saveCorrections ? <SquareCheck size={24} color={color.ink} /> : <Square size={24} color={color.muted} />}
-          <Txt variant="body" style={{ flex: 1 }}>Save my corrections to improve the model</Txt>
+          <Txt variant="body" style={{ flex: 1 }}>Save fixes for training</Txt>
         </Pressable>
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button big label="Create job card" iconRight={ArrowRight} onPress={createJobCard} />
+        <Button big label="Compare models" iconRight={ArrowRight} onPress={() => router.push(`/compare?clip=${rec.id}`)} />
       </View>
     </SafeAreaView>
   )
 }
 
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`
+
+function Stat({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
+  return (
+    <View style={[styles.stat, wide && { width: '100%' }]}>
+      <Txt variant="caption">{label}</Txt>
+      <Txt variant="semibold">{value}</Txt>
+    </View>
+  )
+}
+
+/** How the current transcript was made: model, audio length, transcribe time, speed, model load. */
+function RunStats({ rec }: { rec: Recording }) {
+  if (!rec.modelId || rec.transcribeMs === null) return null
+  const speed = formatSpeed(rec.durationMs, rec.transcribeMs)
+  return (
+    <Card style={{ gap: 12 }}>
+      <Txt variant="overline">Inference</Txt>
+      <View style={styles.stats}>
+        <Stat wide label="Model" value={modelLabel(rec.modelId) ?? '–'} />
+        <Stat label="Audio" value={formatDuration(rec.durationMs)} />
+        <Stat label="Transcribe" value={formatSeconds(rec.transcribeMs)} />
+        <Stat label="Real-time speed" value={speed ?? '–'} />
+        {rec.loadMs !== null && <Stat label="Model load" value={formatSeconds(rec.loadMs)} />}
+      </View>
+    </Card>
+  )
+}
+
+/** Demo clips: the human reference and how this transcript scores against it. */
+function ReferenceCard({ reference, hypothesis, edited }: { reference: string; hypothesis: string; edited: boolean }) {
+  const wer = wordDiff(reference, hypothesis).wer
+  const cer = charErrorRate(reference, hypothesis)
+  const t = termRecall(
+    findTerms(reference, lexicon).map((x) => x.term),
+    findTerms(hypothesis, lexicon).map((x) => x.term),
+  )
+  return (
+    <Card style={{ gap: 12 }}>
+      <Txt variant="overline">Reference{edited ? ' · scored on your edits' : ''}</Txt>
+      <Txt variant="body" style={{ fontSize: size.transcript, lineHeight: size.transcript * 1.6 }}>{reference}</Txt>
+      <View style={styles.stats}>
+        <Stat label="WER" value={pct(wer)} />
+        <Stat label="CER" value={pct(cer)} />
+        <Stat label="Terms" value={t.total ? `${t.found} / ${t.total}` : '–'} />
+      </View>
+    </Card>
+  )
+}
+
 const styles = StyleSheet.create({
+  stats: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
+  stat: { width: '33.33%', gap: 2, paddingRight: 8 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   page: { paddingHorizontal: space.screen, paddingBottom: 24, gap: space.gapL },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },

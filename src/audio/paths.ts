@@ -1,6 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system'
 import { Platform } from 'react-native'
 
+import { resolveStored, toStored } from './docPath'
 import { encodeWav } from './wav'
 
 const isWeb = Platform.OS === 'web'
@@ -28,19 +29,17 @@ const MIN_FREE_BYTES = 20 * 1024 * 1024
 export function hasRoomToRecord(): boolean {
   if (isWeb) return true
   try {
-    return Paths.availableDiskSpace >= MIN_FREE_BYTES
+    return Number(Paths.availableDiskSpace) >= MIN_FREE_BYTES // BigInt on iOS
   } catch {
     return true // Can't tell — don't block recording.
   }
 }
 
-/** Write a throwaway clip (e.g. a re-dictated field) to the cache dir; returns its URI. */
-export async function saveTempWav(samples: Int16Array): Promise<string> {
-  const file = new File(Paths.cache, `dictate-${Date.now()}.wav`)
-  file.create({ overwrite: true })
-  await file.write(encodeWav(samples))
-  return file.uri
-}
+/** What goes in the database for an audio file (relative to the documents dir; see docPath.ts). */
+export const storedAudioPath = (uri: string) => (isWeb ? uri : toStored(Paths.document.uri, uri))
+
+/** The current URI of a stored audio path. */
+export const resolveAudioPath = (stored: string) => (isWeb ? stored : resolveStored(Paths.document.uri, stored))
 
 export function deleteFileQuietly(uri: string) {
   try {

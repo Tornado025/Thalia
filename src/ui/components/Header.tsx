@@ -18,16 +18,6 @@ export function Header({ title, right }: { title: string; right?: ReactNode }) {
   )
 }
 
-/** Tab-screen title block. */
-export function TitleBlock({ title, subtitle }: { title: string; subtitle?: string }) {
-  return (
-    <View style={{ gap: 2 }}>
-      <Txt variant="title">{title}</Txt>
-      {subtitle ? <Txt variant="caption" style={{ fontSize: 14 }}>{subtitle}</Txt> : null}
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.screen - 10, paddingVertical: 6 },
 })

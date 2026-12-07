@@ -3,8 +3,7 @@ import * as Device from 'expo-device'
 import { engineKind, getEngine } from '../asr'
 import type { ModelInfo } from '../models/manifest'
 import { modelFile } from '../models/store'
-import { buildPrompt, findTerms, lexicon, normalizeWords, type NWord, type TermSpan } from '../nlp'
-import { useSettings } from '../state/useSettings'
+import { findTerms, lexicon, normalizeWords, type NWord, type TermSpan } from '../nlp'
 
 export type ModelRun = {
   modelId: string
@@ -32,8 +31,9 @@ export async function runModel(m: ModelInfo, wavPath: string, onProgress?: (pct:
 
   const t1 = Date.now()
   const r = await engine.transcribe(wavPath, {
+    // No glossary prompt: the fine-tuned models were trained and scored without one, and a
+    // prompted model tends to recite the prompt into the transcript.
     language: 'kn',
-    prompt: useSettings.getState().boostWorkshopWords ? buildPrompt(lexicon) : undefined,
     onProgress,
   })
   const transcribeMs = Date.now() - t1

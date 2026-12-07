@@ -20,7 +20,7 @@ export function AudioRow({ id, uri, durationMs, peaks }: { id: string; uri: stri
   if (!audioFileExists(uri)) {
     return (
       <Card>
-        <Txt variant="caption">No audio for this recording</Txt>
+        <Txt variant="caption">No audio</Txt>
       </Card>
     )
   }
@@ -53,12 +53,12 @@ export function PlayButton({ playing, onPress, size = touch.min }: { playing: bo
       onPress={onPress}
       hitSlop={6}
       style={({ pressed }) => [styles.play, { width: size, height: size, opacity: pressed ? 0.8 : 1 }]}>
-      {playing ? <Pause size={20} color={color.bg} fill={color.bg} /> : <Play size={20} color={color.bg} fill={color.bg} />}
+      {playing ? <Pause size={20} color={color.onAccent} fill={color.onAccent} /> : <Play size={20} color={color.onAccent} fill={color.onAccent} />}
     </Pressable>
   )
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  play: { borderRadius: radius.pill, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' },
+  play: { borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
 })

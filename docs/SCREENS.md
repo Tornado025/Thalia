@@ -4,48 +4,40 @@ Mockups for every screen are in `design/*.dc.html` (open in a text editor — th
 reference markup for layout, spacing, colors and copy; they won't render standalone).
 Live canvas: https://claude.ai/artifact/399NGUjg5XGTgEM4TZoLqs
 
+
+> **Dec 2026 redesign.** The app is transcription-only and dark: charcoal background, white text,
+> yellow accent, Inria Sans everywhere (Noto Sans Kannada for Kannada runs), 8 px corners, no
+> tab bar. The `design/` mockups predate this; the tokens below and the code win.
+
 ## Design tokens (`src/ui/theme.ts`)
 ```ts
-export const color = {
-  bg: '#F3F4F6', surface: '#FFFFFF', ink: '#111418', textSecondary: '#3B414A',
-  muted: '#565D68', border: '#DDE1E6', borderStrong: '#C9CED5', segmentBg: '#E4E7EB',
-  accent: '#F5A524',                 // high-vis amber — fills only, always with ink text on it
-  termBg: '#FDEFD2', termText: '#6B4100',          // workshop-term chips/highlights
-  uncertainBg: '#E8EEFC', uncertainText: '#15307A', uncertainAccent: '#1F4FD1',
-  successBg: '#E3F4EA', successText: '#145A32',
-  // dark (recording screen)
-  dBg: '#121417', dSurface: '#1B1E22', dRaised: '#22262B', dBorder: '#2C3137',
-  dText: '#F3F4F6', dMuted: '#A8B0BC', dTermBg: '#4A3410', dTermText: '#FFD48A',
-  recRed: '#FF5A4E',
-}
-export const radius = { card: 14, input: 12, chip: 6, pill: 999 }
-export const font = {
-  display: 'SpaceGrotesk_700Bold',   // screen titles 26, sub-screen titles 21
-  heading: 'SpaceGrotesk_600SemiBold',
-  body: 'Inter_400Regular', medium: 'Inter_500Medium', semibold: 'Inter_600SemiBold', bold: 'Inter_700Bold',
-  kannada: 'NotoSansKannada_400Regular', kannadaBold: 'NotoSansKannada_600SemiBold',
-}
-// sizes: body 15, transcript 17 (live 19), label 13, caption 12, overline 11 uppercase +0.06em
-// spacing: screen padding 20, card padding 12×14, gaps 8/10/14
+color: bg #161719 (charcoal) · surface #1F2023 · raised #28292D · ink #F4F4F1 (text)
+       muted #9C9EA3 · border #2E3034 · accent #FFD23F (yellow, fills only) · onAccent #161719
+font:  InriaSans_400Regular (body), InriaSans_700Bold (titles, semibold/bold);
+       NotoSansKannada 400/600 for Kannada runs (Txt / TermText split by script)
+radius: 8 everywhere; pill only for circles and dots
+sizes: title 28, sub-title 22, body 16, transcript 18, label 14, caption 13, overline 12
 ```
-Rules: touch targets ≥ 44; primary CTAs 52–54 tall; never put amber text on white (fails
-contrast) — amber is a fill; uncertain = blue dashed underline; wrong term = blue strikethrough;
-correct/highlighted term = amber-tint chip. Mixed text: render Kannada runs in the Kannada font
-and Latin runs in Inter (`TermText` component splits by script).
+Rules: touch targets ≥ 44; primary CTAs 52 tall; yellow is a fill with charcoal text on it;
+uncertain = blue dashed underline; wrong word in Compare = strikethrough; terms = yellow-tint
+highlight. Copy is minimal: a label, not a sentence.
 
 ## Navigation
-Tabs: **Record** (home) · **History** · **Models**. Stack screens over tabs: Recording (modal,
-full-screen dark), Transcript, Job card, Compare.
+One stack, no tabs. **Home** (`index.tsx`) → Recording (full-screen modal), Transcript,
+Models, Demo clips, Compare; Benchmark (long-press the version line on Models).
 
-## 1. Home / Record — `(tabs)/index.tsx` · design/Main.dc.html
-- Header: amber logo tile (wrench) + "Thalia" + `ಥಾಲಿಯಾ`; right: "Offline · on-device" pill.
-- Active model card → Models tab.
-- "Vehicle on the bay" segmented: Bike / Scooter / Car (persist last choice).
-- 148 px amber mic button with two soft rings → Recording. "Tap and describe the job" +
-  `ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡಿ — English part names are fine`.
-- "Recent recordings" (latest 1–2) + "See all" → History.
-- States: no model downloaded → mic replaced by "Download a model to start" card → Models.
-  Mic permission denied → explain + open settings.
+## 1. Home — `index.tsx`
+- "Thalia" title; right: active model button → Models.
+- 140 px yellow mic button with two soft rings → Recording; "Tap to record". If the active
+  model isn't downloaded: "Download a model" instead.
+- "Demo clips" row → Demo clips.
+- History below: search, recordings grouped by day. Each row: play, title,
+  time · length, two-line transcript, and a stats line (model · transcribe time · speed ×
+  real time). Long-press: Re-transcribe / Delete.
+
+## Transcript stats
+The transcript screen shows an **Inference** card (model, audio, transcribe time, real-time
+speed, model load) and, for demo clips, the **Reference** with WER, CER and terms found.
 
 ## 2. Recording — `recording.tsx` · design/Recording.dc.html (dark)
 - Top: close (discard, confirm if > 5 s) · red dot + "Listening · mm:ss" · vehicle pill.
@@ -68,7 +60,7 @@ full-screen dark), Transcript, Job card, Compare.
 - Checkbox "Save my corrections to improve the model".
 - Sticky CTA "Create job card →".
 
-## 4. Job card — `job/[id].tsx` · design/JobCard.dc.html
+## 4. Job card — removed (Dec 2026)
 - Back · "Job card" · Draft/Saved pill.
 - Dark summary card: Vehicle, Reg. no., Customer, Service (all editable; placeholders shown).
 - Complaint · ದೂರು (with mic button to re-dictate just this field), Diagnosis.
@@ -76,7 +68,7 @@ full-screen dark), Transcript, Job card, Compare.
 - Parts & labour rows (name · qty · price), Labour total.
 - Bottom: Share (text / PDF) · "Save to history" (status → saved) → History.
 
-## 5. History — `(tabs)/history.tsx` · design/History.dc.html
+## 5. History — merged into Home (`index.tsx`); old spec: · design/History.dc.html
 - Title + "Every recording, with its audio and job card".
 - Search (matches text, vehicle, terms) + voice-search button (records → transcribes → fills query).
 - Grouped by Today / Yesterday / date. Each row: play/pause, "Vehicle · Title", time ·
@@ -85,7 +77,7 @@ full-screen dark), Transcript, Job card, Compare.
 - Long-press row → Delete (removes WAV too) / Re-transcribe with another model.
 - Empty state: "No recordings yet" + button → Record.
 
-## 6. Models — `(tabs)/models.tsx` · design/Models.dc.html
+## 6. Models — `models.tsx` (stack screen) · design/Models.dc.html
 - Title + "All run offline, 8-bit, on this phone".
 - Radio cards per model: name, base, Size, WER, CER, Jargon acc. (from models.json `eval`;
   show "–" if null), status line (Installed · Download (size) with progress · needs N GB RAM).
